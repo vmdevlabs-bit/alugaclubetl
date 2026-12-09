@@ -12,6 +12,8 @@ import {
   removerFoto,
   salvarMeuEspaco,
 } from "@/db/queries/espacos";
+// LIMITE_FOTOS não pode ser reexportado daqui: um módulo "use server" só pode
+// exportar funções async. O consumidor importa FOTOS_MAX direto de db/queries.
 import { getUsuarioAtual } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -110,5 +112,3 @@ export async function excluirFoto(espacoId: string, fotoId: string) {
   }
   revalidatePath("/painel/anuncio");
 }
-
-export const LIMITE_FOTOS = FOTOS_MAX;

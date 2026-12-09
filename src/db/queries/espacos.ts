@@ -2,9 +2,9 @@ import { and, asc, eq } from "drizzle-orm";
 
 import { type Db, withDb } from "@/db";
 import { espacos, fotos, historico } from "@/db/schema";
+import { FOTOS_MAX } from "@/lib/fotos";
 
-export const FOTOS_MIN = 3;
-export const FOTOS_MAX = 20;
+export { FOTOS_MIN, FOTOS_MAX } from "@/lib/fotos";
 
 function slugify(nome: string) {
   return (

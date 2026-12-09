@@ -4,11 +4,11 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { fotos as fotosTable } from "@/db/schema";
+import { FOTOS_MAX, FOTOS_MIN } from "@/lib/fotos";
 import { createClient } from "@/lib/supabase/client";
 
-import { confirmarFoto, criarUploadAssinado, excluirFoto, LIMITE_FOTOS } from "./actions";
+import { confirmarFoto, criarUploadAssinado, excluirFoto } from "./actions";
 
-const FOTOS_MIN = 3;
 const LARGURA_MAXIMA = 1600;
 
 async function comprimirParaWebp(arquivo: File): Promise<Blob> {
@@ -49,8 +49,8 @@ export function FotoUploader({ espacoId, fotos }: { espacoId: string; fotos: Fot
     event.target.value = "";
     if (arquivos.length === 0) return;
 
-    if (fotos.length + arquivos.length > LIMITE_FOTOS) {
-      setErro(`Máximo de ${LIMITE_FOTOS} fotos por anúncio.`);
+    if (fotos.length + arquivos.length > FOTOS_MAX) {
+      setErro(`Máximo de ${FOTOS_MAX} fotos por anúncio.`);
       return;
     }
 
@@ -83,20 +83,20 @@ export function FotoUploader({ espacoId, fotos }: { espacoId: string; fotos: Fot
   return (
     <div className="space-y-3 rounded-lg border p-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-medium">Fotos ({fotos.length}/{LIMITE_FOTOS})</h2>
+        <h2 className="font-medium">Fotos ({fotos.length}/{FOTOS_MAX})</h2>
         <label>
           <input
             type="file"
             accept="image/*"
             multiple
             className="hidden"
-            disabled={enviando || fotos.length >= LIMITE_FOTOS}
+            disabled={enviando || fotos.length >= FOTOS_MAX}
             onChange={aoSelecionarArquivos}
           />
           <Button
             variant="outline"
             size="sm"
-            disabled={enviando || fotos.length >= LIMITE_FOTOS}
+            disabled={enviando || fotos.length >= FOTOS_MAX}
             nativeButton={false}
             render={<span />}
           >
