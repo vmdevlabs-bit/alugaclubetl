@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { getMeuEspaco } from "@/db/queries/espacos";
+import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 
 import { salvarEspaco } from "./actions";
 
@@ -87,13 +88,22 @@ export function EspacoForm({ espaco }: { espaco: Awaited<ReturnType<typeof getMe
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="estrutura">Estrutura (separe por vírgula)</Label>
-        <Input
-          id="estrutura"
-          name="estrutura"
-          placeholder="piscina, churrasqueira, som permitido"
-          defaultValue={espaco?.estrutura.join(", ")}
-        />
+        <Label>Estrutura</Label>
+        <div className="flex flex-wrap gap-4">
+          {ESTRUTURA_OPCOES.map((opcao) => (
+            <div key={opcao.value} className="flex items-center gap-2">
+              <Checkbox
+                id={`estrutura-${opcao.value}`}
+                name="estrutura"
+                value={opcao.value}
+                defaultChecked={espaco?.estrutura.includes(opcao.value)}
+              />
+              <Label htmlFor={`estrutura-${opcao.value}`} className="font-normal">
+                {opcao.label}
+              </Label>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="space-y-2">

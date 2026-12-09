@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import type { fotos as fotosTable } from "@/db/schema";
 import { FOTOS_MAX, FOTOS_MIN } from "@/lib/fotos";
+import { urlFotoPublica } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
 
 import { confirmarFoto, criarUploadAssinado, excluirFoto } from "./actions";
@@ -31,10 +32,6 @@ async function comprimirParaWebp(arquivo: File): Promise<Blob> {
       0.85,
     );
   });
-}
-
-function urlPublica(caminho: string) {
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/fotos/${caminho}`;
 }
 
 type Foto = typeof fotosTable.$inferSelect;
@@ -117,7 +114,7 @@ export function FotoUploader({ espacoId, fotos }: { espacoId: string; fotos: Fot
           <div key={foto.id} className="group relative aspect-square overflow-hidden rounded-md border">
             {/* Já comprimida para WebP no envio; next/image exigiria configurar remotePatterns sem ganho real aqui. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={urlPublica(foto.caminho)} alt="" className="h-full w-full object-cover" />
+            <img src={urlFotoPublica(foto.caminho)} alt="" className="h-full w-full object-cover" />
             <button
               type="button"
               disabled={pending}

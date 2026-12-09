@@ -15,6 +15,7 @@ import {
 // LIMITE_FOTOS não pode ser reexportado daqui: um módulo "use server" só pode
 // exportar funções async. O consumidor importa FOTOS_MAX direto de db/queries.
 import { getUsuarioAtual } from "@/lib/auth";
+import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const BUCKET = "fotos";
@@ -35,12 +36,7 @@ const espacoSchema = z.object({
     .trim()
     .transform((v) => (v === "" ? undefined : v))
     .optional(),
-  estrutura: z.string().trim().transform((v) =>
-    v
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean),
-  ),
+  estrutura: z.array(z.enum(ESTRUTURA_OPCOES.map((o) => o.value) as [string, ...string[]])),
   regras: z
     .string()
     .trim()
@@ -64,7 +60,10 @@ export async function salvarEspaco(_prevState: unknown, formData: FormData) {
   const usuario = await getUsuarioAtual();
   if (!usuario) return { erro: "Sessão expirada, faça login novamente." };
 
-  const parsed = espacoSchema.safeParse(Object.fromEntries(formData));
+  const parsed = espacoSchema.safeParse({
+    ...Object.fromEntries(formData),
+    estrutura: formData.getAll("estrutura"),
+  });
   if (!parsed.success) {
     return { erro: parsed.error.issues[0].message };
   }

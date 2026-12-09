@@ -7,7 +7,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
+  // Site público não precisa de sessão: restringir aqui economiza CPU por
+  // acesso (o plano free do Workers tem limite de 10 ms por requisição).
+  matcher: ["/painel/:path*", "/admin/:path*"],
 };

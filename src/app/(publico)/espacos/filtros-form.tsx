@@ -1,0 +1,79 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
+
+const TIPOS = [
+  { value: "chacara", label: "Chácara" },
+  { value: "rancho", label: "Rancho" },
+  { value: "clube", label: "Clube" },
+  { value: "salao", label: "Salão com piscina" },
+];
+
+export function FiltrosForm({
+  tipo,
+  capacidadeMin,
+  estrutura,
+}: {
+  tipo?: string;
+  capacidadeMin?: string;
+  estrutura: string[];
+}) {
+  return (
+    <form className="flex flex-wrap items-end gap-4 rounded-lg border p-4">
+      <div className="space-y-2">
+        <Label htmlFor="tipo">Tipo</Label>
+        <Select name="tipo" defaultValue={tipo ?? "todos"}>
+          <SelectTrigger id="tipo" className="w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos</SelectItem>
+            {TIPOS.map((t) => (
+              <SelectItem key={t.value} value={t.value}>
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="capacidadeMin">Capacidade mínima</Label>
+        <Input
+          id="capacidadeMin"
+          name="capacidadeMin"
+          type="number"
+          min={1}
+          className="w-32"
+          defaultValue={capacidadeMin}
+        />
+      </div>
+
+      <div className="flex flex-wrap gap-4">
+        {ESTRUTURA_OPCOES.map((opcao) => (
+          <label key={opcao.value} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="estrutura"
+              value={opcao.value}
+              defaultChecked={estrutura.includes(opcao.value)}
+            />
+            {opcao.label}
+          </label>
+        ))}
+      </div>
+
+      <Button type="submit">Filtrar</Button>
+    </form>
+  );
+}

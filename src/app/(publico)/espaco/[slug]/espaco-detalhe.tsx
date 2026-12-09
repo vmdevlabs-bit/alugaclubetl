@@ -1,0 +1,114 @@
+import Link from "next/link";
+
+import { buttonVariants } from "@/components/ui/button";
+import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
+import { temAgendaPublica } from "@/lib/planos";
+import { urlFotoPublica } from "@/lib/storage";
+
+const TIPO_LABEL: Record<string, string> = {
+  chacara: "Chácara",
+  rancho: "Rancho",
+  clube: "Clube",
+  salao: "Salão com piscina",
+};
+
+export type EspacoDetalheDados = {
+  slug: string;
+  nome: string;
+  tipo: string;
+  bairro: string;
+  capacidade: number;
+  precoAPartir: string | null;
+  descricao: string | null;
+  estrutura: string[];
+  regras: string | null;
+  plano?: string | null;
+  statusAssinatura?: string | null;
+  fotos: { id: string; caminho: string }[];
+};
+
+// Usado pela página pública do espaço e pela Prévia do dono no painel —
+// só campos seguros para exibição (nunca endereço, whatsapp ou dono_id).
+export function EspacoDetalhe({
+  espaco,
+  acoes = true,
+}: {
+  espaco: EspacoDetalheDados;
+  acoes?: boolean;
+}) {
+  const nomesEstrutura = espaco.estrutura
+    .map((valor) => ESTRUTURA_OPCOES.find((o) => o.value === valor)?.label ?? valor)
+    .join(", ");
+
+  return (
+    <div className="space-y-6">
+      {espaco.fotos.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {espaco.fotos.map((foto) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={foto.id}
+              src={urlFotoPublica(foto.caminho)}
+              alt={espaco.nome}
+              className="aspect-square rounded-md object-cover"
+            />
+          ))}
+        </div>
+      )}
+
+      <div>
+        <h1 className="text-2xl font-semibold">{espaco.nome}</h1>
+        <p className="text-muted-foreground">
+          {TIPO_LABEL[espaco.tipo] ?? espaco.tipo} · {espaco.bairro} · até {espaco.capacidade} pessoas
+        </p>
+        {espaco.precoAPartir && (
+          <p className="mt-1 font-medium">A partir de R$ {espaco.precoAPartir} (valor informativo)</p>
+        )}
+      </div>
+
+      {espaco.descricao && <p>{espaco.descricao}</p>}
+
+      {nomesEstrutura && (
+        <div>
+          <h2 className="font-medium">Estrutura</h2>
+          <p className="text-muted-foreground">{nomesEstrutura}</p>
+        </div>
+      )}
+
+      {espaco.regras && (
+        <div>
+          <h2 className="font-medium">Regras do espaço</h2>
+          <p className="text-muted-foreground">{espaco.regras}</p>
+        </div>
+      )}
+
+      <div>
+        <h2 className="font-medium">Datas livres</h2>
+        <p className="text-muted-foreground">
+          {temAgendaPublica(espaco.plano, espaco.statusAssinatura)
+            ? "Agenda pública em breve."
+            : "Consulte a data com o dono."}
+        </p>
+      </div>
+
+      {acoes && (
+        <div className="flex flex-wrap gap-3">
+          <Link href={`/espaco/${espaco.slug}/interesse`} className={buttonVariants()}>
+            Tenho interesse
+          </Link>
+          <Link
+            href={`/espaco/${espaco.slug}/denuncia`}
+            className="text-sm text-muted-foreground underline"
+          >
+            Denunciar anúncio
+          </Link>
+        </div>
+      )}
+
+      <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        Nunca pague sinal sem visitar o espaço ou confirmar o dono. A plataforma só divulga e não
+        recebe pagamentos da locação.
+      </p>
+    </div>
+  );
+}

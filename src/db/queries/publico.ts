@@ -1,0 +1,139 @@
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+
+import { type Db, withDb } from "@/db";
+import { assinaturas, espacos, fotos, impulsos } from "@/db/schema";
+
+// Nunca inclua endereco, whatsapp, donoId ou motivoStatus aqui: isso vai para
+// props de client component e fica visível no HTML/payload RSC.
+const colunasPublicas = {
+  id: espacos.id,
+  slug: espacos.slug,
+  nome: espacos.nome,
+  tipo: espacos.tipo,
+  bairro: espacos.bairro,
+  capacidade: espacos.capacidade,
+  precoAPartir: espacos.precoAPartir,
+  descricao: espacos.descricao,
+  estrutura: espacos.estrutura,
+  regras: espacos.regras,
+  verificadoEm: espacos.verificadoEm,
+  atualizadoEm: espacos.atualizadoEm,
+};
+
+// Hoje, no fuso de Três Lagoas (MS) — usado como semente do rodízio diário.
+const HOJE_CAMPO_GRANDE = sql`(now() at time zone 'America/Campo_Grande')::date`;
+
+const ehDestaque = sql<boolean>`(
+  (${assinaturas.plano} = 'completo' and ${assinaturas.status} = 'ativa')
+  or exists (
+    select 1 from ${impulsos}
+    where ${impulsos.espacoId} = ${espacos.id}
+      and ${impulsos.status} = 'publicado'
+      and ${HOJE_CAMPO_GRANDE} between ${impulsos.inicio} and ${impulsos.fim}
+  )
+)`;
+
+// Prioriza destaques, depois sorteia de forma estável por dia (mesma ordem o
+// dia todo, troca no dia seguinte), sem depender de duas chamadas a random().
+const ORDEM_PUBLICA = [
+  sql`case when ${ehDestaque} then 0 else 1 end`,
+  sql`md5(${espacos.id}::text || ${HOJE_CAMPO_GRANDE}::text)`,
+  desc(espacos.atualizadoEm),
+];
+
+async function comFotoCapa<T extends { id: string }>(db: Db, linhas: T[]) {
+  if (linhas.length === 0) return linhas.map((l) => ({ ...l, capa: null as string | null }));
+
+  const ids = linhas.map((l) => l.id);
+  const todasFotos = await db
+    .select({ espacoId: fotos.espacoId, caminho: fotos.caminho, ordem: fotos.ordem })
+    .from(fotos)
+    .where(inArray(fotos.espacoId, ids))
+    .orderBy(fotos.ordem);
+
+  const capaPorEspaco = new Map<string, string>();
+  for (const foto of todasFotos) {
+    if (!capaPorEspaco.has(foto.espacoId)) capaPorEspaco.set(foto.espacoId, foto.caminho);
+  }
+
+  return linhas.map((l) => ({ ...l, capa: capaPorEspaco.get(l.id) ?? null }));
+}
+
+export type FiltrosEspacos = {
+  tipo?: "chacara" | "rancho" | "clube" | "salao";
+  capacidadeMin?: number;
+  estrutura?: string[];
+};
+
+export async function listarEspacosPublicados(filtros: FiltrosEspacos = {}) {
+  return withDb(async (db) => {
+    const condicoes = [eq(espacos.status, "publicado")];
+    if (filtros.tipo) condicoes.push(eq(espacos.tipo, filtros.tipo));
+    if (filtros.capacidadeMin) condicoes.push(gte(espacos.capacidade, filtros.capacidadeMin));
+    for (const item of filtros.estrutura ?? []) {
+      condicoes.push(sql`${espacos.estrutura} @> array[${item}]::text[]`);
+    }
+
+    const linhas = await db
+      .select(colunasPublicas)
+      .from(espacos)
+      .leftJoin(assinaturas, eq(assinaturas.donoId, espacos.donoId))
+      .where(and(...condicoes))
+      .orderBy(...ORDEM_PUBLICA)
+      .limit(60);
+
+    return comFotoCapa(db, linhas);
+  });
+}
+
+export async function listarDestaques(limite = 3) {
+  return withDb(async (db) => {
+    const linhas = await db
+      .select(colunasPublicas)
+      .from(espacos)
+      .leftJoin(assinaturas, eq(assinaturas.donoId, espacos.donoId))
+      .where(and(eq(espacos.status, "publicado"), ehDestaque))
+      .orderBy(...ORDEM_PUBLICA)
+      .limit(limite);
+
+    return comFotoCapa(db, linhas);
+  });
+}
+
+export async function getEspacoPublicadoPorSlug(slug: string) {
+  return withDb(async (db) => {
+    const [espaco] = await db
+      .select({
+        ...colunasPublicas,
+        plano: assinaturas.plano,
+        statusAssinatura: assinaturas.status,
+      })
+      .from(espacos)
+      .leftJoin(assinaturas, eq(assinaturas.donoId, espacos.donoId))
+      .where(and(eq(espacos.slug, slug), eq(espacos.status, "publicado")))
+      .limit(1);
+
+    if (!espaco) return null;
+
+    const fotosDoEspaco = await db
+      .select({ id: fotos.id, caminho: fotos.caminho, ordem: fotos.ordem })
+      .from(fotos)
+      .where(eq(fotos.espacoId, espaco.id))
+      .orderBy(fotos.ordem);
+
+    return { ...espaco, fotos: fotosDoEspaco };
+  });
+}
+
+// Só para uso dentro de server actions (ex.: montar o link do wa.me) — nunca
+// repassar para props de client component.
+export async function getWhatsappDoEspacoPublicado(espacoId: string) {
+  return withDb(async (db) => {
+    const [linha] = await db
+      .select({ whatsapp: espacos.whatsapp })
+      .from(espacos)
+      .where(and(eq(espacos.id, espacoId), eq(espacos.status, "publicado")))
+      .limit(1);
+    return linha?.whatsapp ?? null;
+  });
+}

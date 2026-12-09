@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getMeuEspaco } from "@/db/queries/espacos";
@@ -14,20 +15,27 @@ export default async function MeuAnuncioPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-xl font-semibold">Meu anúncio</h1>
-        {espaco && (
-          <p className="text-sm text-muted-foreground">
-            Situação:{" "}
-            {
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold">Meu anúncio</h1>
+          {espaco && (
+            <p className="text-sm text-muted-foreground">
+              Situação:{" "}
               {
-                em_analise: "Em análise",
-                publicado: "Publicado",
-                pausado: "Pausado",
-                removido: "Removido",
-              }[espaco.status]
-            }
-          </p>
+                {
+                  em_analise: "Em análise",
+                  publicado: "Publicado",
+                  pausado: "Pausado",
+                  removido: "Removido",
+                }[espaco.status]
+              }
+            </p>
+          )}
+        </div>
+        {espaco && (
+          <Link href="/painel/anuncio/previa" className="text-sm underline">
+            Prévia
+          </Link>
         )}
       </div>
 

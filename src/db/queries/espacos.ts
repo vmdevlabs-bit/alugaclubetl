@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 
 import { type Db, withDb } from "@/db";
-import { espacos, fotos, historico } from "@/db/schema";
+import { assinaturas, espacos, fotos, historico } from "@/db/schema";
 import { FOTOS_MAX } from "@/lib/fotos";
 
 export { FOTOS_MIN, FOTOS_MAX } from "@/lib/fotos";
@@ -15,6 +15,17 @@ function slugify(nome: string) {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "") || "espaco"
   );
+}
+
+export async function getAssinaturaDoDono(donoId: string) {
+  return withDb(async (db) => {
+    const [linha] = await db
+      .select({ plano: assinaturas.plano, status: assinaturas.status })
+      .from(assinaturas)
+      .where(eq(assinaturas.donoId, donoId))
+      .limit(1);
+    return linha ?? null;
+  });
 }
 
 export async function getMeuEspaco(donoId: string) {
