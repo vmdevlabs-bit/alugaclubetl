@@ -1,0 +1,260 @@
+import { sql } from "drizzle-orm";
+import {
+  bigserial,
+  boolean,
+  check,
+  date,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgSchema,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+// Schema gerenciado pelo Supabase Auth — só referenciamos auth.users, nunca a criamos/alteramos.
+const authSchema = pgSchema("auth");
+export const authUsers = authSchema.table("users", {
+  id: uuid("id").primaryKey(),
+});
+
+export const tipoEspaco = pgEnum("tipo_espaco", ["chacara", "rancho", "clube", "salao"]);
+export const statusAnuncio = pgEnum("status_anuncio", [
+  "em_analise",
+  "publicado",
+  "pausado",
+  "removido",
+]);
+export const statusReserva = pgEnum("status_reserva", [
+  "pre_reserva",
+  "confirmada",
+  "concluida",
+  "cancelada",
+  "bloqueada",
+]);
+export const plano = pgEnum("plano", ["basico", "completo"]);
+export const statusAssinatura = pgEnum("status_assinatura", ["ativa", "atrasada", "cancelada"]);
+export const tipoImpulso = pgEnum("tipo_impulso", [
+  "semana",
+  "fim_de_semana",
+  "datas_especiais",
+  "patrocinado",
+]);
+export const statusImpulso = pgEnum("status_impulso", [
+  "aguardando_pagamento",
+  "agendado",
+  "publicado",
+  "expirado",
+]);
+export const tipoPagamento = pgEnum("tipo_pagamento", ["assinatura", "impulso", "verificacao"]);
+
+export const perfis = pgTable(
+  "perfis",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    nome: text("nome").notNull(),
+    telefone: text("telefone"),
+    papel: text("papel").notNull().default("dono"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("perfis_papel_check", sql`${table.papel} in ('dono','admin')`)],
+).enableRLS();
+
+export const espacos = pgTable(
+  "espacos",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    donoId: uuid("dono_id")
+      .notNull()
+      .references(() => perfis.id),
+    slug: text("slug").notNull().unique(),
+    nome: text("nome").notNull(),
+    tipo: tipoEspaco("tipo").notNull(),
+    bairro: text("bairro").notNull(),
+    // privado, nunca vai para o site — ver view espacos_publicos (M1/M2)
+    endereco: text("endereco").notNull(),
+    capacidade: integer("capacidade").notNull(),
+    precoAPartir: numeric("preco_a_partir", { precision: 10, scale: 2 }),
+    descricao: text("descricao"),
+    estrutura: text("estrutura").array().notNull().default(sql`'{}'::text[]`),
+    regras: text("regras"),
+    whatsapp: text("whatsapp").notNull(),
+    status: statusAnuncio("status").notNull().default("em_analise"),
+    motivoStatus: text("motivo_status"),
+    verificadoEm: date("verificado_em"),
+    declarouAutorizacao: boolean("declarou_autorizacao").notNull().default(false),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("espacos_capacidade_check", sql`${table.capacidade} > 0`)],
+).enableRLS();
+
+export const fotos = pgTable(
+  "fotos",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    espacoId: uuid("espaco_id")
+      .notNull()
+      .references(() => espacos.id, { onDelete: "cascade" }),
+    // Supabase Storage, bucket público "fotos"
+    caminho: text("caminho").notNull(),
+    ordem: integer("ordem").notNull().default(0),
+  },
+).enableRLS();
+
+export const interesses = pgTable(
+  "interesses",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    espacoId: uuid("espaco_id")
+      .notNull()
+      .references(() => espacos.id, { onDelete: "cascade" }),
+    dataDesejada: date("data_desejada").notNull(),
+    pessoas: integer("pessoas").notNull(),
+    tipoEvento: text("tipo_evento"),
+    nome: text("nome").notNull(),
+    telefone: text("telefone").notNull(),
+    mensagem: text("mensagem"),
+    consentimento: boolean("consentimento").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("interesses_pessoas_check", sql`${table.pessoas} > 0`),
+    check("interesses_consentimento_check", sql`${table.consentimento} = true`),
+  ],
+).enableRLS();
+
+export const reservas = pgTable(
+  "reservas",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    espacoId: uuid("espaco_id")
+      .notNull()
+      .references(() => espacos.id, { onDelete: "cascade" }),
+    interesseId: uuid("interesse_id").references(() => interesses.id),
+    data: date("data").notNull(),
+    status: statusReserva("status").notNull().default("pre_reserva"),
+    clienteNome: text("cliente_nome"),
+    clienteTelefone: text("cliente_telefone"),
+    pessoas: integer("pessoas"),
+    tipoEvento: text("tipo_evento"),
+    valor: numeric("valor", { precision: 10, scale: 2 }),
+    sinal: numeric("sinal", { precision: 10, scale: 2 }),
+    saldo: numeric("saldo", { precision: 10, scale: 2 }),
+    vencimentoSaldo: date("vencimento_saldo"),
+    observacoes: text("observacoes"),
+    // pré-reserva: agora + prazo configurável (padrão 3 dias)
+    expiraEm: timestamp("expira_em", { withTimezone: true }),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // uma data só pode ter uma reserva confirmada ou bloqueio
+    uniqueIndex("reservas_data_unica")
+      .on(table.espacoId, table.data)
+      .where(sql`${table.status} in ('confirmada','bloqueada')`),
+  ],
+).enableRLS();
+
+export const assinaturas = pgTable(
+  "assinaturas",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    donoId: uuid("dono_id")
+      .notNull()
+      .unique()
+      .references(() => perfis.id),
+    plano: plano("plano").notNull().default("basico"),
+    status: statusAssinatura("status").notNull().default("ativa"),
+    // até 6 = R$ 29,90; depois R$ 59,90
+    cobrancasPagas: integer("cobrancas_pagas").notNull().default(0),
+    proximaCobranca: date("proxima_cobranca"),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+).enableRLS();
+
+export const pagamentos = pgTable(
+  "pagamentos",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    donoId: uuid("dono_id")
+      .notNull()
+      .references(() => perfis.id),
+    tipo: tipoPagamento("tipo").notNull(),
+    // impulso ou espaço, quando houver
+    referenciaId: uuid("referencia_id"),
+    valor: numeric("valor", { precision: 10, scale: 2 }).notNull(),
+    pago: boolean("pago").notNull().default(false),
+    refInfinitepay: text("ref_infinitepay"),
+    pagoEm: timestamp("pago_em", { withTimezone: true }),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+).enableRLS();
+
+export const impulsos = pgTable(
+  "impulsos",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    espacoId: uuid("espaco_id")
+      .notNull()
+      .references(() => espacos.id, { onDelete: "cascade" }),
+    tipo: tipoImpulso("tipo").notNull(),
+    inicio: date("inicio"),
+    fim: date("fim"),
+    status: statusImpulso("status").notNull().default("aguardando_pagamento"),
+    gratisDoPlano: boolean("gratis_do_plano").notNull().default(false),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+).enableRLS();
+
+export const denuncias = pgTable(
+  "denuncias",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    espacoId: uuid("espaco_id")
+      .notNull()
+      .references(() => espacos.id, { onDelete: "cascade" }),
+    motivo: text("motivo").notNull(),
+    descricao: text("descricao"),
+    telefone: text("telefone"),
+    status: text("status").notNull().default("aberta"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "denuncias_motivo_check",
+      sql`${table.motivo} in ('golpe','informacao_falsa','nao_existe','outro')`,
+    ),
+    check(
+      "denuncias_status_check",
+      sql`${table.status} in ('aberta','arquivada','acao_tomada')`,
+    ),
+  ],
+).enableRLS();
+
+export const historico = pgTable(
+  "historico",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    espacoId: uuid("espaco_id").references(() => espacos.id, { onDelete: "cascade" }),
+    donoId: uuid("dono_id").references(() => perfis.id),
+    // ex.: 'anuncio_aprovado', 'interesse_recebido'
+    evento: text("evento").notNull(),
+    dados: jsonb("dados"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+).enableRLS();
+
+export const configuracoes = pgTable(
+  "configuracoes",
+  {
+    // ex.: 'prazo_pre_reserva_dias', 'precos'
+    chave: text("chave").primaryKey(),
+    valor: jsonb("valor").notNull(),
+  },
+).enableRLS();
