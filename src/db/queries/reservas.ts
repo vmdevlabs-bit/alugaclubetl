@@ -9,6 +9,9 @@ import {
   interesses,
   reservas,
 } from "@/db/schema";
+import { hojeCampoGrande } from "@/lib/datas";
+import { temAcessoCompleto } from "@/lib/planos";
+
 const PRAZO_PRE_RESERVA_PADRAO = 3;
 
 async function getEspacoEAssinaturaDoDono(db: Db, donoId: string) {
@@ -17,6 +20,7 @@ async function getEspacoEAssinaturaDoDono(db: Db, donoId: string) {
       espacoId: espacos.id,
       plano: assinaturas.plano,
       statusAssinatura: assinaturas.status,
+      proximaCobranca: assinaturas.proximaCobranca,
     })
     .from(espacos)
     .leftJoin(assinaturas, eq(assinaturas.donoId, espacos.donoId))
@@ -25,8 +29,16 @@ async function getEspacoEAssinaturaDoDono(db: Db, donoId: string) {
   return linha ?? null;
 }
 
-function planoEhCompleto(linha: { plano: string | null; statusAssinatura: string | null } | null) {
-  return linha?.plano === "completo" && linha?.statusAssinatura === "ativa";
+// Única checagem de permissão de escrita na agenda — "7 dias de atraso ->
+// Básico" já está embutido em temAcessoCompleto, sem precisar de cron.
+function podeEditarAgenda(
+  linha: { plano: string | null; statusAssinatura: string | null; proximaCobranca: string | null } | null,
+) {
+  if (!linha) return false;
+  return temAcessoCompleto(
+    { plano: linha.plano, status: linha.statusAssinatura, proximaCobranca: linha.proximaCobranca },
+    hojeCampoGrande(),
+  );
 }
 
 export class SemPlanoCompletoError extends Error {
@@ -65,11 +77,13 @@ function reservaEstaAtiva(status: string, expiraEm: Date | null) {
   return !expiraEm || expiraEm.getTime() > Date.now();
 }
 
+// Leitura sempre liberada (inclusive após virar Básico: "agenda fica só para
+// leitura", os dados de quando foi Completo continuam visíveis). Só a
+// escrita (bloquear, transformar, editar) é bloqueada por podeEditar.
 export async function listarReservasDoMes(donoId: string, ano: number, mes: number) {
   return withDb(async (db) => {
     const info = await getEspacoEAssinaturaDoDono(db, donoId);
-    if (!info) return { reservas: [], planoCompleto: false };
-    if (!planoEhCompleto(info)) return { reservas: [], planoCompleto: false };
+    if (!info) return { reservas: [], podeEditar: false };
 
     const inicio = `${ano}-${String(mes).padStart(2, "0")}-01`;
     const fim = `${ano}-${String(mes).padStart(2, "0")}-31`;
@@ -84,7 +98,7 @@ export async function listarReservasDoMes(donoId: string, ano: number, mes: numb
 
     return {
       reservas: linhas.filter((r) => reservaEstaAtiva(r.status, r.expiraEm)),
-      planoCompleto: true,
+      podeEditar: podeEditarAgenda(info),
     };
   });
 }
@@ -92,7 +106,7 @@ export async function listarReservasDoMes(donoId: string, ano: number, mes: numb
 export async function listarReservasDoDono(donoId: string) {
   return withDb(async (db) => {
     const info = await getEspacoEAssinaturaDoDono(db, donoId);
-    if (!info || !planoEhCompleto(info)) return { reservas: [], planoCompleto: false };
+    if (!info) return { reservas: [], podeEditar: false };
 
     const linhas = await db
       .select()
@@ -100,19 +114,23 @@ export async function listarReservasDoDono(donoId: string) {
       .where(eq(reservas.espacoId, info.espacoId))
       .orderBy(sql`${reservas.data} desc`);
 
-    return { reservas: linhas, planoCompleto: true };
+    return { reservas: linhas, podeEditar: podeEditarAgenda(info) };
   });
 }
 
 export async function getReserva(donoId: string, reservaId: string) {
   return withDb(async (db) => {
+    const info = await getEspacoEAssinaturaDoDono(db, donoId);
+    if (!info) return null;
+
     const [reserva] = await db
-      .select({ reserva: reservas, donoId: espacos.donoId })
+      .select()
       .from(reservas)
-      .innerJoin(espacos, eq(espacos.id, reservas.espacoId))
-      .where(and(eq(reservas.id, reservaId), eq(espacos.donoId, donoId)))
+      .where(and(eq(reservas.id, reservaId), eq(reservas.espacoId, info.espacoId)))
       .limit(1);
-    return reserva?.reserva ?? null;
+    if (!reserva) return null;
+
+    return { reserva, podeEditar: podeEditarAgenda(info) };
   });
 }
 
@@ -120,7 +138,7 @@ export async function bloquearData(donoId: string, data: string, observacoes?: s
   return withDb(async (db) => {
     const info = await getEspacoEAssinaturaDoDono(db, donoId);
     if (!info) throw new SemEspacoError();
-    if (!planoEhCompleto(info)) throw new SemPlanoCompletoError();
+    if (!podeEditarAgenda(info)) throw new SemPlanoCompletoError();
 
     try {
       const [reserva] = await db
@@ -147,7 +165,7 @@ export async function transformarEmReserva(donoId: string, interesseId: string) 
   return withDb(async (db) => {
     const info = await getEspacoEAssinaturaDoDono(db, donoId);
     if (!info) throw new SemEspacoError();
-    if (!planoEhCompleto(info)) throw new SemPlanoCompletoError();
+    if (!podeEditarAgenda(info)) throw new SemPlanoCompletoError();
 
     const [interesse] = await db
       .select()
@@ -208,7 +226,7 @@ export async function atualizarReserva(donoId: string, reservaId: string, dados:
   return withDb(async (db) => {
     const info = await getEspacoEAssinaturaDoDono(db, donoId);
     if (!info) throw new SemEspacoError();
-    if (!planoEhCompleto(info)) throw new SemPlanoCompletoError();
+    if (!podeEditarAgenda(info)) throw new SemPlanoCompletoError();
 
     const valor = dados.valor !== undefined ? Number(dados.valor) : undefined;
     const sinal = dados.sinal !== undefined ? Number(dados.sinal) : undefined;

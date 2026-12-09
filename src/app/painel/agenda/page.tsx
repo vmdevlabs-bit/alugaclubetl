@@ -22,9 +22,9 @@ export default async function AgendaPage({
   const ano = anoParam || Number(hoje.slice(0, 4));
   const mes = mesParam || Number(hoje.slice(5, 7));
 
-  const { reservas, planoCompleto } = await listarReservasDoMes(usuario.id, ano, mes);
+  const { reservas, podeEditar } = await listarReservasDoMes(usuario.id, ano, mes);
 
-  if (!planoCompleto) {
+  if (!podeEditar && reservas.length === 0) {
     return (
       <div className="space-y-2">
         <h1 className="text-xl font-semibold">Agenda</h1>
@@ -49,6 +49,12 @@ export default async function AgendaPage({
 
   return (
     <div className="space-y-4">
+      {!podeEditar && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Seu plano Completo não está ativo no momento — a agenda abaixo é só para leitura. Reative
+          em &ldquo;Meu plano&rdquo; para voltar a editar.
+        </p>
+      )}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold capitalize">{nomeMes}</h1>
         <div className="flex gap-3 text-sm">
@@ -63,7 +69,9 @@ export default async function AgendaPage({
 
       <CalendarioGrid ano={ano} mes={mes} reservas={reservas} dataSelecionada={params.data} />
 
-      {params.data && <DiaDetalhe data={params.data} reserva={reservaSelecionada} />}
+      {params.data && (
+        <DiaDetalhe data={params.data} reserva={reservaSelecionada} podeEditar={podeEditar} />
+      )}
     </div>
   );
 }

@@ -31,7 +31,15 @@ const ROTULO_STATUS: Record<string, string> = {
   cancelada: "Cancelada",
 };
 
-export function DiaDetalhe({ data, reserva }: { data: string; reserva: Reserva | null }) {
+export function DiaDetalhe({
+  data,
+  reserva,
+  podeEditar,
+}: {
+  data: string;
+  reserva: Reserva | null;
+  podeEditar: boolean;
+}) {
   const [state, formAction, pending] = useActionState(bloquearDataAction, undefined);
   const [cancelando, startTransition] = useTransition();
 
@@ -57,25 +65,35 @@ export function DiaDetalhe({ data, reserva }: { data: string; reserva: Reserva |
           </p>
         )}
         {reserva.observacoes && <p className="text-sm">{reserva.observacoes}</p>}
-        <div className="flex gap-3 pt-2">
-          <Link
-            href={`/painel/reservas/${reserva.id}`}
-            className={buttonVariants({ size: "sm", variant: "outline" })}
-          >
-            Editar
-          </Link>
-          {reserva.status !== "cancelada" && (
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              disabled={cancelando}
-              onClick={() => startTransition(() => cancelarReservaAction(reserva.id))}
+        {podeEditar && (
+          <div className="flex gap-3 pt-2">
+            <Link
+              href={`/painel/reservas/${reserva.id}`}
+              className={buttonVariants({ size: "sm", variant: "outline" })}
             >
-              Cancelar
-            </Button>
-          )}
-        </div>
+              Editar
+            </Link>
+            {reserva.status !== "cancelada" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={cancelando}
+                onClick={() => startTransition(() => cancelarReservaAction(reserva.id))}
+              >
+                Cancelar
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (!podeEditar) {
+    return (
+      <div className="rounded-lg border p-4">
+        <h2 className="font-medium">{formatarDataPtBr(data)} — Livre</h2>
       </div>
     );
   }

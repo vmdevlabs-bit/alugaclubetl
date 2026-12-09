@@ -20,6 +20,8 @@ import {
 const authSchema = pgSchema("auth");
 export const authUsers = authSchema.table("users", {
   id: uuid("id").primaryKey(),
+  // Só leitura (ex.: e-mail no financeiro do admin) — nunca gerenciamos essa tabela.
+  email: text("email"),
 });
 
 export const tipoEspaco = pgEnum("tipo_espaco", ["chacara", "rancho", "clube", "salao"]);

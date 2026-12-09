@@ -10,13 +10,18 @@ export default async function ReservaPage({ params }: { params: Promise<{ id: st
   if (!usuario) redirect("/login?next=/painel/reservas");
 
   const { id } = await params;
-  const reserva = await getReserva(usuario.id, id);
-  if (!reserva) notFound();
+  const resultado = await getReserva(usuario.id, id);
+  if (!resultado) notFound();
 
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Reserva</h1>
-      <ReservaForm reserva={reserva} />
+      {!resultado.podeEditar && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Só leitura: seu plano Completo não está ativo no momento.
+        </p>
+      )}
+      <ReservaForm reserva={resultado.reserva} podeEditar={resultado.podeEditar} />
     </div>
   );
 }

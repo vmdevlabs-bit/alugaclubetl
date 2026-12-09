@@ -23,8 +23,23 @@ const colunasPublicas = {
 // Hoje, no fuso de Três Lagoas (MS) — usado como semente do rodízio diário.
 const HOJE_CAMPO_GRANDE = sql`(now() at time zone 'America/Campo_Grande')::date`;
 
+// Mesma regra de src/lib/planos.ts#temAcessoCompleto — qualquer mudança lá
+// precisa ser espelhada aqui (não dá para reusar a função em SQL puro).
 const ehDestaque = sql<boolean>`(
-  (${assinaturas.plano} = 'completo' and ${assinaturas.status} = 'ativa')
+  (
+    ${assinaturas.plano} = 'completo'
+    and (
+      (
+        ${assinaturas.status} = 'ativa'
+        and (${assinaturas.proximaCobranca} is null or ${HOJE_CAMPO_GRANDE} < ${assinaturas.proximaCobranca} + 7)
+      )
+      or (
+        ${assinaturas.status} = 'cancelada'
+        and ${assinaturas.proximaCobranca} is not null
+        and ${HOJE_CAMPO_GRANDE} <= ${assinaturas.proximaCobranca}
+      )
+    )
+  )
   or exists (
     select 1 from ${impulsos}
     where ${impulsos.espacoId} = ${espacos.id}
@@ -107,6 +122,7 @@ export async function getEspacoPublicadoPorSlug(slug: string) {
         ...colunasPublicas,
         plano: assinaturas.plano,
         statusAssinatura: assinaturas.status,
+        proximaCobranca: assinaturas.proximaCobranca,
       })
       .from(espacos)
       .leftJoin(assinaturas, eq(assinaturas.donoId, espacos.donoId))

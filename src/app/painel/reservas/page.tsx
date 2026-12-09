@@ -17,9 +17,9 @@ export default async function ReservasPage() {
   const usuario = await getUsuarioAtual();
   if (!usuario) redirect("/login?next=/painel/reservas");
 
-  const { reservas, planoCompleto } = await listarReservasDoDono(usuario.id);
+  const { reservas, podeEditar } = await listarReservasDoDono(usuario.id);
 
-  if (!planoCompleto) {
+  if (!podeEditar && reservas.length === 0) {
     return (
       <div className="space-y-2">
         <h1 className="text-xl font-semibold">Reservas</h1>
@@ -31,6 +31,11 @@ export default async function ReservasPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Reservas</h1>
+      {!podeEditar && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Só leitura: seu plano Completo não está ativo no momento.
+        </p>
+      )}
       {reservas.length === 0 ? (
         <p className="text-muted-foreground">Nenhuma reserva ainda.</p>
       ) : (

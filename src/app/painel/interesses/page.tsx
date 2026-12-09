@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getAssinaturaDoDono } from "@/db/queries/espacos";
 import { listarInteressesDoDono } from "@/db/queries/reservas";
 import { getUsuarioAtual } from "@/lib/auth";
-import { temAgendaPublica } from "@/lib/planos";
+import { hojeCampoGrande } from "@/lib/datas";
+import { temAcessoCompleto } from "@/lib/planos";
 
 import { InteressesLista } from "./interesses-lista";
 
@@ -21,7 +22,7 @@ export default async function InteressesPage() {
       <h1 className="text-xl font-semibold">Interesses recebidos</h1>
       <InteressesLista
         interesses={interesses}
-        planoCompleto={temAgendaPublica(assinatura?.plano, assinatura?.status)}
+        planoCompleto={temAcessoCompleto(assinatura, hojeCampoGrande())}
       />
     </div>
   );

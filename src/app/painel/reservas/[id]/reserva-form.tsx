@@ -38,12 +38,13 @@ type Reserva = {
   observacoes: string | null;
 };
 
-export function ReservaForm({ reserva }: { reserva: Reserva }) {
+export function ReservaForm({ reserva, podeEditar }: { reserva: Reserva; podeEditar: boolean }) {
   const [state, formAction, pending] = useActionState(salvarReserva, undefined);
 
   return (
     <form action={formAction} className="space-y-4 rounded-lg border p-4">
       <input type="hidden" name="reservaId" value={reserva.id} />
+      <fieldset disabled={!podeEditar} className="space-y-4">
 
       <div>
         <p className="font-medium">{reserva.data}</p>
@@ -121,6 +122,7 @@ export function ReservaForm({ reserva }: { reserva: Reserva }) {
       <Button type="submit" disabled={pending}>
         {pending ? "Salvando..." : "Salvar"}
       </Button>
+      </fieldset>
     </form>
   );
 }

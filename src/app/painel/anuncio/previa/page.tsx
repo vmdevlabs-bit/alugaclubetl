@@ -21,7 +21,12 @@ export default async function PreviaPage() {
         desativados aqui. <Link href="/painel/anuncio" className="underline">Voltar a editar</Link>
       </div>
       <EspacoDetalhe
-        espaco={{ ...espaco, plano: assinatura?.plano, statusAssinatura: assinatura?.status }}
+        espaco={{
+          ...espaco,
+          plano: assinatura?.plano,
+          statusAssinatura: assinatura?.status,
+          proximaCobranca: assinatura?.proximaCobranca,
+        }}
         acoes={false}
       />
     </div>

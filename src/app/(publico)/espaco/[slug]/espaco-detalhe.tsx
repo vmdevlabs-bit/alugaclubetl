@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
+import { hojeCampoGrande } from "@/lib/datas";
 import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
-import { temAgendaPublica } from "@/lib/planos";
+import { temAcessoCompleto } from "@/lib/planos";
 import { urlFotoPublica } from "@/lib/storage";
 
 import { CalendarioPublico } from "./calendario-publico";
@@ -26,6 +27,7 @@ export type EspacoDetalheDados = {
   regras: string | null;
   plano?: string | null;
   statusAssinatura?: string | null;
+  proximaCobranca?: string | null;
   fotos: { id: string; caminho: string }[];
 };
 
@@ -88,7 +90,10 @@ export function EspacoDetalhe({
 
       <div>
         <h2 className="font-medium">Datas livres</h2>
-        {temAgendaPublica(espaco.plano, espaco.statusAssinatura) ? (
+        {temAcessoCompleto(
+          { plano: espaco.plano, status: espaco.statusAssinatura, proximaCobranca: espaco.proximaCobranca },
+          hojeCampoGrande(),
+        ) ? (
           <CalendarioPublico datasOcupadas={datasOcupadas ?? []} />
         ) : (
           <p className="text-muted-foreground">Consulte a data com o dono.</p>

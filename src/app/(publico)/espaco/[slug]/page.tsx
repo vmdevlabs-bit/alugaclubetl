@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 
 import { getEspacoPublicadoPorSlug, listarDatasOcupadasPublico } from "@/db/queries/publico";
-import { temAgendaPublica } from "@/lib/planos";
+import { hojeCampoGrande } from "@/lib/datas";
+import { temAcessoCompleto } from "@/lib/planos";
 
 import { EspacoDetalhe } from "./espaco-detalhe";
 
@@ -12,9 +13,11 @@ export default async function EspacoPage({ params }: { params: Promise<{ slug: s
   const espaco = await getEspacoPublicadoPorSlug(slug);
   if (!espaco) notFound();
 
-  const datasOcupadas = temAgendaPublica(espaco.plano, espaco.statusAssinatura)
-    ? await listarDatasOcupadasPublico(espaco.id)
-    : undefined;
+  const temAcesso = temAcessoCompleto(
+    { plano: espaco.plano, status: espaco.statusAssinatura, proximaCobranca: espaco.proximaCobranca },
+    hojeCampoGrande(),
+  );
+  const datasOcupadas = temAcesso ? await listarDatasOcupadasPublico(espaco.id) : undefined;
 
   return (
     <div className="mx-auto max-w-3xl p-6">

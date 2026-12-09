@@ -1,0 +1,66 @@
+import { and, desc, eq } from "drizzle-orm";
+
+import { withDb } from "@/db";
+import { assinaturas, historico, pagamentos } from "@/db/schema";
+import { precoProximaCobranca } from "@/lib/planos";
+
+export async function getPlanoDoDono(donoId: string) {
+  return withDb(async (db) => {
+    const [assinatura] = await db
+      .select()
+      .from(assinaturas)
+      .where(eq(assinaturas.donoId, donoId))
+      .limit(1);
+
+    const historicoPagamentos = await db
+      .select()
+      .from(pagamentos)
+      .where(and(eq(pagamentos.donoId, donoId), eq(pagamentos.tipo, "assinatura")))
+      .orderBy(desc(pagamentos.criadoEm));
+
+    return { assinatura: assinatura ?? null, pagamentos: historicoPagamentos };
+  });
+}
+
+export async function solicitarAssinaturaCompleto(donoId: string) {
+  return withDb(async (db) => {
+    const [pendente] = await db
+      .select()
+      .from(pagamentos)
+      .where(
+        and(eq(pagamentos.donoId, donoId), eq(pagamentos.tipo, "assinatura"), eq(pagamentos.pago, false)),
+      )
+      .orderBy(desc(pagamentos.criadoEm))
+      .limit(1);
+    if (pendente) return pendente;
+
+    const [assinatura] = await db
+      .select({ cobrancasPagas: assinaturas.cobrancasPagas })
+      .from(assinaturas)
+      .where(eq(assinaturas.donoId, donoId))
+      .limit(1);
+
+    const valor = precoProximaCobranca(assinatura?.cobrancasPagas ?? 0);
+
+    const [pagamento] = await db
+      .insert(pagamentos)
+      .values({ donoId, tipo: "assinatura", valor })
+      .returning();
+    return pagamento;
+  });
+}
+
+export async function cancelarAssinatura(donoId: string) {
+  return withDb(async (db) => {
+    await db
+      .update(assinaturas)
+      .set({ status: "cancelada", atualizadoEm: new Date() })
+      .where(eq(assinaturas.donoId, donoId));
+
+    await db.insert(historico).values({
+      donoId,
+      evento: "plano_alterado",
+      dados: { para: "cancelada" },
+    });
+  });
+}

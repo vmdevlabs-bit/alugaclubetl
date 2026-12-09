@@ -20,7 +20,12 @@ function slugify(nome: string) {
 export async function getAssinaturaDoDono(donoId: string) {
   return withDb(async (db) => {
     const [linha] = await db
-      .select({ plano: assinaturas.plano, status: assinaturas.status })
+      .select({
+        plano: assinaturas.plano,
+        status: assinaturas.status,
+        proximaCobranca: assinaturas.proximaCobranca,
+        cobrancasPagas: assinaturas.cobrancasPagas,
+      })
       .from(assinaturas)
       .where(eq(assinaturas.donoId, donoId))
       .limit(1);
