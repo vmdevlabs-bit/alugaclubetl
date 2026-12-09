@@ -3,7 +3,7 @@ import postgres from "postgres";
 
 import * as schema from "./schema";
 
-type Db = ReturnType<typeof drizzle<typeof schema>>;
+export type Db = ReturnType<typeof drizzle<typeof schema>>;
 
 // Workers não deixa reusar, numa requisição, um socket aberto em outra requisição,
 // então o client é criado e fechado a cada chamada (pooler do Supabase: sem prepared statements).

@@ -1,0 +1,114 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+import {
+  FOTOS_MAX,
+  adicionarFoto,
+  contarFotos,
+  removerFoto,
+  salvarMeuEspaco,
+} from "@/db/queries/espacos";
+import { getUsuarioAtual } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const BUCKET = "fotos";
+
+const espacoSchema = z.object({
+  nome: z.string().trim().min(2, "Informe o nome do espaço"),
+  tipo: z.enum(["chacara", "rancho", "clube", "salao"]),
+  bairro: z.string().trim().min(2, "Informe o bairro"),
+  endereco: z.string().trim().min(5, "Informe o endereço completo"),
+  capacidade: z.coerce.number().int().positive("Informe a capacidade"),
+  precoAPartir: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? undefined : v))
+    .optional(),
+  descricao: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? undefined : v))
+    .optional(),
+  estrutura: z.string().trim().transform((v) =>
+    v
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  ),
+  regras: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? undefined : v))
+    .optional(),
+  whatsapp: z
+    .string()
+    .trim()
+    .transform((v) => {
+      const digitos = v.replace(/\D/g, "");
+      // Guarda sem o 55: o link é wa.me/55<whatsapp>.
+      return digitos.length > 11 && digitos.startsWith("55") ? digitos.slice(2) : digitos;
+    })
+    .pipe(z.string().min(10, "Informe um WhatsApp válido com DDD")),
+  declarouAutorizacao: z.literal("on", {
+    error: "Você precisa declarar que é o proprietário ou tem autorização",
+  }),
+});
+
+export async function salvarEspaco(_prevState: unknown, formData: FormData) {
+  const usuario = await getUsuarioAtual();
+  if (!usuario) return { erro: "Sessão expirada, faça login novamente." };
+
+  const parsed = espacoSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { erro: parsed.error.issues[0].message };
+  }
+
+  const { declarouAutorizacao, ...dados } = parsed.data;
+  await salvarMeuEspaco(usuario.id, { ...dados, declarouAutorizacao: declarouAutorizacao === "on" });
+
+  revalidatePath("/painel/anuncio");
+  return { sucesso: "Anúncio salvo." };
+}
+
+export async function criarUploadAssinado(espacoId: string) {
+  const usuario = await getUsuarioAtual();
+  if (!usuario) throw new Error("Sessão expirada");
+
+  const totalAtual = await contarFotos(usuario.id, espacoId);
+  if (totalAtual === null) throw new Error("Espaço não encontrado");
+  if (totalAtual >= FOTOS_MAX) throw new Error(`Máximo de ${FOTOS_MAX} fotos por anúncio`);
+
+  // Extensão sempre webp: é o formato gerado pela compressão no navegador.
+  const caminho = `${espacoId}/${randomUUID()}.webp`;
+  const admin = createAdminClient();
+  const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(caminho);
+  if (error) throw new Error(error.message);
+
+  return { token: data.token, caminho };
+}
+
+export async function confirmarFoto(espacoId: string, caminho: string) {
+  const usuario = await getUsuarioAtual();
+  if (!usuario) throw new Error("Sessão expirada");
+
+  await adicionarFoto(usuario.id, espacoId, caminho);
+  revalidatePath("/painel/anuncio");
+}
+
+export async function excluirFoto(espacoId: string, fotoId: string) {
+  const usuario = await getUsuarioAtual();
+  if (!usuario) throw new Error("Sessão expirada");
+
+  const removida = await removerFoto(usuario.id, espacoId, fotoId);
+  if (removida) {
+    const admin = createAdminClient();
+    await admin.storage.from(BUCKET).remove([removida.caminho]);
+  }
+  revalidatePath("/painel/anuncio");
+}
+
+export const LIMITE_FOTOS = FOTOS_MAX;

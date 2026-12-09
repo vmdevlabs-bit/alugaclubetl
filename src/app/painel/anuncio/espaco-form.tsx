@@ -1,0 +1,139 @@
+"use client";
+
+import { useActionState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import type { getMeuEspaco } from "@/db/queries/espacos";
+
+import { salvarEspaco } from "./actions";
+
+const TIPOS = [
+  { value: "chacara", label: "Chácara" },
+  { value: "rancho", label: "Rancho" },
+  { value: "clube", label: "Clube" },
+  { value: "salao", label: "Salão com piscina" },
+];
+
+export function EspacoForm({ espaco }: { espaco: Awaited<ReturnType<typeof getMeuEspaco>> }) {
+  const [state, formAction, pending] = useActionState(salvarEspaco, undefined);
+
+  return (
+    <form action={formAction} className="space-y-4 rounded-lg border p-4">
+      <div className="space-y-2">
+        <Label htmlFor="nome">Nome do espaço</Label>
+        <Input id="nome" name="nome" defaultValue={espaco?.nome} required />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="tipo">Tipo</Label>
+        <Select name="tipo" defaultValue={espaco?.tipo} required>
+          <SelectTrigger id="tipo" className="w-full">
+            <SelectValue placeholder="Selecione o tipo" />
+          </SelectTrigger>
+          <SelectContent>
+            {TIPOS.map((t) => (
+              <SelectItem key={t.value} value={t.value}>
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="bairro">Bairro</Label>
+          <Input id="bairro" name="bairro" defaultValue={espaco?.bairro} required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="capacidade">Capacidade (pessoas)</Label>
+          <Input
+            id="capacidade"
+            name="capacidade"
+            type="number"
+            min={1}
+            defaultValue={espaco?.capacidade}
+            required
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="endereco">Endereço completo (privado, não aparece no site)</Label>
+        <Input id="endereco" name="endereco" defaultValue={espaco?.endereco} required />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="precoAPartir">Preço a partir de (R$, opcional)</Label>
+        <Input
+          id="precoAPartir"
+          name="precoAPartir"
+          type="number"
+          step="0.01"
+          min={0}
+          defaultValue={espaco?.precoAPartir ?? ""}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="estrutura">Estrutura (separe por vírgula)</Label>
+        <Input
+          id="estrutura"
+          name="estrutura"
+          placeholder="piscina, churrasqueira, som permitido"
+          defaultValue={espaco?.estrutura.join(", ")}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="descricao">Descrição</Label>
+        <Textarea id="descricao" name="descricao" defaultValue={espaco?.descricao ?? ""} />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="regras">Regras do espaço</Label>
+        <Textarea id="regras" name="regras" defaultValue={espaco?.regras ?? ""} />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="whatsapp">WhatsApp que recebe os interesses (com DDD)</Label>
+        <Input
+          id="whatsapp"
+          name="whatsapp"
+          placeholder="67999999999"
+          defaultValue={espaco?.whatsapp}
+          required
+        />
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id="declarouAutorizacao"
+          name="declarouAutorizacao"
+          defaultChecked={espaco?.declarouAutorizacao}
+        />
+        <Label htmlFor="declarouAutorizacao" className="font-normal">
+          Declaro que sou proprietário ou tenho autorização para alugar este espaço
+        </Label>
+      </div>
+
+      {state?.erro && <p className="text-sm text-destructive">{state.erro}</p>}
+      {state?.sucesso && <p className="text-sm text-emerald-600">{state.sucesso}</p>}
+
+      <Button type="submit" disabled={pending}>
+        {pending ? "Salvando..." : "Salvar anúncio"}
+      </Button>
+    </form>
+  );
+}

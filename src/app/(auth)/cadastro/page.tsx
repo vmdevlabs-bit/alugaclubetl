@@ -1,0 +1,62 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+
+import { cadastrar } from "@/app/(auth)/actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export default function CadastroPage() {
+  const [state, formAction, pending] = useActionState(cadastrar, undefined);
+
+  if (state?.sucesso) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Quase lá</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm">{state.sucesso}</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Criar conta</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form action={formAction} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="nome">Nome</Label>
+            <Input id="nome" name="nome" required autoComplete="name" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="email">E-mail</Label>
+            <Input id="email" name="email" type="email" required autoComplete="email" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="telefone">Telefone (com DDD)</Label>
+            <Input id="telefone" name="telefone" required autoComplete="tel" placeholder="67999999999" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="senha">Senha</Label>
+            <Input id="senha" name="senha" type="password" required autoComplete="new-password" />
+          </div>
+          {state?.erro && <p className="text-sm text-destructive">{state.erro}</p>}
+          <Button type="submit" className="w-full" disabled={pending}>
+            {pending ? "Criando conta..." : "Criar conta"}
+          </Button>
+        </form>
+        <div className="mt-4 text-sm text-muted-foreground">
+          Já tem conta? <Link href="/login">Entrar</Link>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
