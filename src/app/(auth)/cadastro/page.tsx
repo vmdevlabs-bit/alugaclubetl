@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 
 import { cadastrar } from "@/app/(auth)/actions";
+import { GoogleButton } from "@/app/(auth)/google-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -53,6 +54,12 @@ export default function CadastroPage() {
             {pending ? "Criando conta..." : "Criar conta"}
           </Button>
         </form>
+        <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="h-px flex-1 bg-border" />
+          ou
+          <div className="h-px flex-1 bg-border" />
+        </div>
+        <GoogleButton />
         <div className="mt-4 text-sm text-muted-foreground">
           Já tem conta? <Link href="/login">Entrar</Link>
         </div>

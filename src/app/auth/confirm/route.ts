@@ -20,16 +20,27 @@ export async function GET(request: NextRequest) {
   const token_hash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const code = searchParams.get("code");
+  const oauthError = searchParams.get("error");
   const next = caminhoSeguro(searchParams.get("next"), request);
 
   const redirectTo = request.nextUrl.clone();
   redirectTo.pathname = next;
   redirectTo.search = "";
 
+  // O usuário cancelou no consentimento do provedor (ex.: Google): nunca chega
+  // a existir `code`, só o erro.
+  if (oauthError) {
+    redirectTo.pathname = "/login";
+    redirectTo.searchParams.set(
+      "erro",
+      oauthError === "access_denied" ? "login-cancelado" : "link-invalido",
+    );
+    return NextResponse.redirect(redirectTo);
+  }
+
   const supabase = await createClient();
 
-  // O template de e-mail padrão do Supabase usa `?code=` (fluxo PKCE); um template
-  // customizado pode usar `?token_hash=&type=` — aceitamos os dois formatos.
+  // E-mail (token_hash&type) e OAuth/PKCE (code) chegam nessa mesma rota.
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {

@@ -5,10 +5,17 @@ returns trigger
 set search_path = ''
 as $$
 begin
+  -- 'nome'/'telefone' vêm do cadastro por e-mail; 'full_name'/'name' vêm do Google
+  -- (login social não coleta telefone, então fica nulo nesse caso).
   insert into public.perfis (id, nome, telefone)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data->>'nome', split_part(new.email, '@', 1)),
+    coalesce(
+      new.raw_user_meta_data->>'nome',
+      new.raw_user_meta_data->>'full_name',
+      new.raw_user_meta_data->>'name',
+      split_part(new.email, '@', 1)
+    ),
     new.raw_user_meta_data->>'telefone'
   );
 
