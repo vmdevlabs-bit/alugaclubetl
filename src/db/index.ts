@@ -12,7 +12,12 @@ export type Db = ReturnType<typeof drizzle<typeof schema>>;
 // no runtime do Workers; o fechamento roda depois, via after(), sem bloquear o retorno.
 export async function withDb<T>(fn: (db: Db) => Promise<T>): Promise<T> {
   const client = postgres(process.env.DATABASE_URL!, { prepare: false, max: 1 });
-  after(() => client.end({ timeout: 5 }));
   const db = drizzle({ client, schema });
+  try {
+    // Fora de uma requisição (scripts, testes) after() não existe: fecha direto.
+    after(() => client.end({ timeout: 5 }));
+  } catch {
+    return await fn(db).finally(() => client.end({ timeout: 5 }));
+  }
   return await fn(db);
 }

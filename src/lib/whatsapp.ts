@@ -1,7 +1,4 @@
-function formatarDataPtBr(data: string) {
-  const [ano, mes, dia] = data.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
+import { formatarDataPtBr } from "@/lib/datas";
 
 export function linkInteresseWhatsapp(params: {
   whatsappDono: string;
@@ -20,4 +17,15 @@ export function linkInteresseWhatsapp(params: {
 
   const mensagem = encodeURIComponent(linhas.join("\n"));
   return `https://wa.me/55${params.whatsappDono}?text=${mensagem}`;
+}
+
+export function linkRespostaInteresse(params: {
+  telefoneInteressado: string;
+  nomeInteressado: string;
+  dataDesejada: string;
+}) {
+  const mensagem = encodeURIComponent(
+    `Olá ${params.nomeInteressado}! Vi seu interesse pelo espaço (data ${formatarDataPtBr(params.dataDesejada)}).`,
+  );
+  return `https://wa.me/55${params.telefoneInteressado}?text=${mensagem}`;
 }

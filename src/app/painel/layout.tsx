@@ -17,13 +17,27 @@ export default async function PainelLayout({ children }: { children: React.React
         <Link href="/painel" className="font-semibold">
           Meu painel
         </Link>
+        <nav className="flex items-center gap-4 text-sm text-muted-foreground">
+          <Link href="/painel/anuncio" className="hover:text-foreground">
+            Meu anúncio
+          </Link>
+          <Link href="/painel/interesses" className="hover:text-foreground">
+            Interesses
+          </Link>
+          <Link href="/painel/agenda" className="hover:text-foreground">
+            Agenda
+          </Link>
+          <Link href="/painel/reservas" className="hover:text-foreground">
+            Reservas
+          </Link>
+        </nav>
         <form action={sair}>
           <Button type="submit" variant="ghost" size="sm">
             Sair
           </Button>
         </form>
       </header>
-      <main className="mx-auto max-w-3xl p-6">{children}</main>
+      <main className="mx-auto max-w-4xl p-6">{children}</main>
     </div>
   );
 }

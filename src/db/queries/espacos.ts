@@ -101,7 +101,7 @@ export async function salvarMeuEspaco(donoId: string, dados: DadosEspaco) {
   });
 }
 
-async function verificarDono(db: Db, donoId: string, espacoId: string) {
+export async function verificarDono(db: Db, donoId: string, espacoId: string) {
   const [espaco] = await db
     .select({ id: espacos.id })
     .from(espacos)

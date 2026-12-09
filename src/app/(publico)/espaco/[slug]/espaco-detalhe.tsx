@@ -5,6 +5,8 @@ import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 import { temAgendaPublica } from "@/lib/planos";
 import { urlFotoPublica } from "@/lib/storage";
 
+import { CalendarioPublico } from "./calendario-publico";
+
 const TIPO_LABEL: Record<string, string> = {
   chacara: "Chácara",
   rancho: "Rancho",
@@ -32,9 +34,11 @@ export type EspacoDetalheDados = {
 export function EspacoDetalhe({
   espaco,
   acoes = true,
+  datasOcupadas,
 }: {
   espaco: EspacoDetalheDados;
   acoes?: boolean;
+  datasOcupadas?: string[];
 }) {
   const nomesEstrutura = espaco.estrutura
     .map((valor) => ESTRUTURA_OPCOES.find((o) => o.value === valor)?.label ?? valor)
@@ -84,11 +88,11 @@ export function EspacoDetalhe({
 
       <div>
         <h2 className="font-medium">Datas livres</h2>
-        <p className="text-muted-foreground">
-          {temAgendaPublica(espaco.plano, espaco.statusAssinatura)
-            ? "Agenda pública em breve."
-            : "Consulte a data com o dono."}
-        </p>
+        {temAgendaPublica(espaco.plano, espaco.statusAssinatura) ? (
+          <CalendarioPublico datasOcupadas={datasOcupadas ?? []} />
+        ) : (
+          <p className="text-muted-foreground">Consulte a data com o dono.</p>
+        )}
       </div>
 
       {acoes && (

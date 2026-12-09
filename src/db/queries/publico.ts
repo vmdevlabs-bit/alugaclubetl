@@ -1,7 +1,7 @@
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 
 import { type Db, withDb } from "@/db";
-import { assinaturas, espacos, fotos, impulsos } from "@/db/schema";
+import { assinaturas, espacos, fotos, impulsos, reservas } from "@/db/schema";
 
 // Nunca inclua endereco, whatsapp, donoId ou motivoStatus aqui: isso vai para
 // props de client component e fica visível no HTML/payload RSC.
@@ -122,6 +122,29 @@ export async function getEspacoPublicadoPorSlug(slug: string) {
       .orderBy(fotos.ordem);
 
     return { ...espaco, fotos: fotosDoEspaco };
+  });
+}
+
+// Só datas ocupadas, sem nome/telefone/valor/status — é isso (e só isso) que
+// pode aparecer no calendário público.
+export async function listarDatasOcupadasPublico(espacoId: string) {
+  return withDb(async (db) => {
+    const linhas = await db
+      .select({ data: reservas.data })
+      .from(reservas)
+      .where(
+        and(
+          eq(reservas.espacoId, espacoId),
+          or(
+            inArray(reservas.status, ["confirmada", "bloqueada"]),
+            and(
+              eq(reservas.status, "pre_reserva"),
+              or(sql`${reservas.expiraEm} is null`, gte(reservas.expiraEm, sql`now()`)),
+            ),
+          ),
+        ),
+      );
+    return linhas.map((l) => l.data);
   });
 }
 
