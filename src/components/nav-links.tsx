@@ -10,7 +10,7 @@ export function NavLinks({ links, className }: { links: NavLink[]; className?: s
   const pathname = usePathname();
 
   return (
-    <nav className={cn("flex items-center gap-1 text-sm font-medium", className)}>
+    <nav className={cn("flex items-center gap-1 text-base font-bold", className)}>
       {links.map((link) => {
         const ativo = pathname === link.href || pathname.startsWith(`${link.href}/`);
         return (
