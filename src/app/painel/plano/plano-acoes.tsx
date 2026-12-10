@@ -11,10 +11,12 @@ export function PlanoAcoes({
   planoEscolhido,
   textoAssinar,
   mostrarCancelar,
+  destacado,
 }: {
   planoEscolhido: "basico" | "plus" | "pro";
   textoAssinar: string;
   mostrarCancelar: boolean;
+  destacado: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [resultado, setResultado] = useState<{ valor: string; link: string | null; pix: string | null } | null>(
@@ -57,14 +59,21 @@ export function PlanoAcoes({
   }
 
   return (
-    <div className="flex gap-3">
-      <Button type="button" disabled={pending} onClick={aoAssinar}>
+    <div className="space-y-2">
+      <Button
+        type="button"
+        variant={destacado ? "default" : "outline"}
+        className="w-full"
+        disabled={pending}
+        onClick={aoAssinar}
+      >
         {pending ? "Gerando link..." : textoAssinar}
       </Button>
       {mostrarCancelar && (
         <Button
           type="button"
           variant="destructive"
+          className="w-full"
           disabled={pending}
           onClick={() => {
             if (!confirm("Cancelar a assinatura? Você mantém o acesso até o fim do período já pago.")) {

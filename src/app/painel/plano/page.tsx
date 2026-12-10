@@ -1,9 +1,11 @@
+import { Check } from "lucide-react";
 import { redirect } from "next/navigation";
 
+import { cn } from "cn";
 import { getPlanoDoDono } from "@/db/queries/pagamentos";
 import { getUsuarioAtual } from "@/lib/auth";
 import { dataCampoGrande, formatarDataPtBr, hojeCampoGrande } from "@/lib/datas";
-import { diasDeAtraso, LIMITE_PUBLICACOES, planoEfetivo, precoDoPlano } from "@/lib/planos";
+import { diasDeAtraso, planoEfetivo, precoDoPlano } from "@/lib/planos";
 
 import { PlanoAcoes } from "./plano-acoes";
 
@@ -11,17 +13,18 @@ const PLANOS = [
   {
     id: "basico" as const,
     nome: "Básico",
-    descricao: "Publica seu espaço e recebe o interesse direto no WhatsApp.",
+    recursos: ["Publica seu espaço no site", "Recebe o interesse direto no WhatsApp", "1 publicação"],
   },
   {
     id: "plus" as const,
     nome: "Plus",
-    descricao: "Tudo do Básico + agenda, controle financeiro das reservas e até 2 publicações.",
+    maisPopular: true,
+    recursos: ["Tudo do Básico", "Agenda de reservas", "Controle financeiro das reservas", "2 publicações"],
   },
   {
     id: "pro" as const,
     nome: "Pro",
-    descricao: "Tudo do Plus + inventário do espaço e até 5 publicações.",
+    recursos: ["Tudo do Plus", "Inventário do espaço", "5 publicações"],
   },
 ];
 
@@ -57,24 +60,47 @@ export default async function PlanoPage() {
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-6 pt-3 sm:grid-cols-3">
         {PLANOS.map((p) => {
           const ehAtual = p.id === planoAtual;
+          const destacado = ehAtual || p.maisPopular;
           const valor = precoDoPlano(p.id);
           return (
-            <div key={p.id} className={`space-y-3 rounded-lg border p-4 ${ehAtual ? "border-primary" : ""}`}>
-              <div>
-                <p className="font-medium">
-                  {p.nome} {ehAtual && <span className="text-xs text-primary">(plano atual)</span>}
+            <div
+              key={p.id}
+              className={cn(
+                "relative flex flex-col gap-5 rounded-xl border p-6",
+                destacado ? "border-primary shadow-sm" : "border-border",
+              )}
+            >
+              {(p.maisPopular || ehAtual) && (
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-xs font-semibold whitespace-nowrap text-primary-foreground">
+                  {ehAtual ? "Plano atual" : "Mais popular"}
+                </span>
+              )}
+
+              <div className="space-y-1">
+                <p className="font-medium">{p.nome}</p>
+                <p className="flex items-baseline gap-1">
+                  <span className="text-3xl font-bold tracking-tight">R$ {valor}</span>
+                  <span className="text-sm text-muted-foreground">/mês</span>
                 </p>
-                <p className="text-lg font-semibold">R$ {valor}/mês</p>
-                <p className="text-sm text-muted-foreground">{p.descricao}</p>
-                <p className="text-xs text-muted-foreground">Até {LIMITE_PUBLICACOES[p.id]} publicação(ões).</p>
               </div>
+
+              <ul className="flex-1 space-y-2 text-sm">
+                {p.recursos.map((recurso) => (
+                  <li key={recurso} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span className="text-muted-foreground">{recurso}</span>
+                  </li>
+                ))}
+              </ul>
+
               <PlanoAcoes
                 planoEscolhido={p.id}
                 textoAssinar={ehAtual ? "Pagar mensalidade" : `Assinar o ${p.nome}`}
                 mostrarCancelar={ehAtual && p.id !== "basico" && !!assinante}
+                destacado={!!destacado}
               />
             </div>
           );
