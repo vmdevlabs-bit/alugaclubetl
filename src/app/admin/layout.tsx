@@ -8,6 +8,7 @@ import { exigirAdmin } from "@/lib/admin";
 
 const LINKS_ADMIN = [
   { href: "/admin/espacos", rotulo: "Espaços" },
+  { href: "/admin/meus-espacos", rotulo: "Meus espaços" },
   { href: "/admin/verificacoes", rotulo: "Verificações" },
   { href: "/admin/denuncias", rotulo: "Denúncias" },
   { href: "/admin/financeiro", rotulo: "Financeiro" },

@@ -26,11 +26,25 @@ const TIPOS = [
   { value: "salao", label: "Salão com piscina" },
 ];
 
-export function EspacoForm({ espaco }: { espaco: Awaited<ReturnType<typeof getMeuEspaco>> }) {
-  const [state, formAction, pending] = useActionState(salvarEspaco, undefined);
+type EspacoPrefill = Awaited<ReturnType<typeof getMeuEspaco>>;
+type AcaoSalvar = (
+  prevState: unknown,
+  formData: FormData,
+) => Promise<{ erro?: string; sucesso?: string } | undefined>;
+
+export function EspacoForm({
+  espaco,
+  action = salvarEspaco,
+}: {
+  espaco: EspacoPrefill;
+  action?: AcaoSalvar;
+}) {
+  const [state, formAction, pending] = useActionState(action, undefined);
 
   return (
     <form action={formAction} className="space-y-4 rounded-lg border p-4">
+      {espaco?.id && <input type="hidden" name="espacoId" value={espaco.id} />}
+
       <div className="space-y-2">
         <Label htmlFor="nome">Nome do espaço</Label>
         <Input id="nome" name="nome" defaultValue={espaco?.nome} required />

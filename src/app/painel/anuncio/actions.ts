@@ -3,7 +3,6 @@
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 
 import {
   FOTOS_MAX,
@@ -17,48 +16,12 @@ import { solicitarVerificacao } from "@/db/queries/pagamentos";
 // LIMITE_FOTOS não pode ser reexportado daqui: um módulo "use server" só pode
 // exportar funções async. O consumidor importa FOTOS_MAX direto de db/queries.
 import { getUsuarioAtual } from "@/lib/auth";
-import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 import { gerarPixParaCobranca } from "@/lib/pix";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { espacoSchema } from "@/lib/validacao-espaco";
 import { PRECO_VERIFICACAO } from "@/lib/verificacao";
 
 const BUCKET = "fotos";
-
-const espacoSchema = z.object({
-  nome: z.string().trim().min(2, "Informe o nome do espaço"),
-  tipo: z.enum(["chacara", "rancho", "clube", "salao"]),
-  bairro: z.string().trim().min(2, "Informe o bairro"),
-  endereco: z.string().trim().min(5, "Informe o endereço completo"),
-  capacidade: z.coerce.number().int().positive("Informe a capacidade"),
-  precoAPartir: z
-    .string()
-    .trim()
-    .transform((v) => (v === "" ? undefined : v))
-    .optional(),
-  descricao: z
-    .string()
-    .trim()
-    .transform((v) => (v === "" ? undefined : v))
-    .optional(),
-  estrutura: z.array(z.enum(ESTRUTURA_OPCOES.map((o) => o.value) as [string, ...string[]])),
-  regras: z
-    .string()
-    .trim()
-    .transform((v) => (v === "" ? undefined : v))
-    .optional(),
-  whatsapp: z
-    .string()
-    .trim()
-    .transform((v) => {
-      const digitos = v.replace(/\D/g, "");
-      // Guarda sem o 55: o link é wa.me/55<whatsapp>.
-      return digitos.length > 11 && digitos.startsWith("55") ? digitos.slice(2) : digitos;
-    })
-    .pipe(z.string().min(10, "Informe um WhatsApp válido com DDD")),
-  declarouAutorizacao: z.literal("on", {
-    error: "Você precisa declarar que é o proprietário ou tem autorização",
-  }),
-});
 
 export async function salvarEspaco(_prevState: unknown, formData: FormData) {
   const usuario = await getUsuarioAtual();

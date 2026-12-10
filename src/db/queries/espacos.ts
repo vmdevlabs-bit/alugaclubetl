@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 
 import { type Db, withDb } from "@/db";
 import { assinaturas, espacos, fotos, historico } from "@/db/schema";
@@ -70,51 +70,96 @@ export async function salvarMeuEspaco(donoId: string, dados: DadosEspaco) {
       .where(eq(espacos.donoId, donoId))
       .limit(1);
 
-    if (existente) {
-      // Edição enquanto em análise "limpa" o pedido de correção: sinaliza pro
-      // admin que o anúncio foi atualizado e está pronto pra ser revisto de novo.
-      const [atual] = await db
-        .select({ status: espacos.status })
-        .from(espacos)
-        .where(eq(espacos.id, existente.id))
-        .limit(1);
+    if (existente) return atualizarEspacoComDb(db, donoId, existente.id, dados);
+    return criarEspacoComDb(db, donoId, dados);
+  });
+}
 
-      const [atualizado] = await db
-        .update(espacos)
-        .set({
-          ...dados,
-          ...(atual?.status === "em_analise" ? { motivoStatus: null } : {}),
-          atualizadoEm: new Date(),
-        })
-        .where(and(eq(espacos.id, existente.id), eq(espacos.donoId, donoId)))
-        .returning();
-      return atualizado;
-    }
+// Pra uso de /admin/meus-espacos: aqui 1 dono pode ter vários espaços, então
+// precisa do espacoId explícito em vez do "o único espaço desse dono" que
+// salvarMeuEspaco assume.
+export async function criarEspaco(donoId: string, dados: DadosEspaco) {
+  return withDb((db) => criarEspacoComDb(db, donoId, dados));
+}
 
-    const base = slugify(dados.nome);
-    let slug = base;
-    for (let sufixo = 2; ; sufixo++) {
-      const [colisao] = await db
-        .select({ id: espacos.id })
-        .from(espacos)
-        .where(eq(espacos.slug, slug))
-        .limit(1);
-      if (!colisao) break;
-      slug = `${base}-${sufixo}`;
-    }
+export async function atualizarEspaco(donoId: string, espacoId: string, dados: DadosEspaco) {
+  return withDb((db) => atualizarEspacoComDb(db, donoId, espacoId, dados));
+}
 
-    const [criado] = await db
-      .insert(espacos)
-      .values({ donoId, slug, ...dados })
-      .returning();
+async function criarEspacoComDb(db: Db, donoId: string, dados: DadosEspaco) {
+  const base = slugify(dados.nome);
+  let slug = base;
+  for (let sufixo = 2; ; sufixo++) {
+    const [colisao] = await db.select({ id: espacos.id }).from(espacos).where(eq(espacos.slug, slug)).limit(1);
+    if (!colisao) break;
+    slug = `${base}-${sufixo}`;
+  }
 
-    await db.insert(historico).values({
-      espacoId: criado.id,
-      donoId,
-      evento: "anuncio_criado",
-    });
+  const [criado] = await db
+    .insert(espacos)
+    .values({ donoId, slug, ...dados })
+    .returning();
 
-    return criado;
+  await db.insert(historico).values({
+    espacoId: criado.id,
+    donoId,
+    evento: "anuncio_criado",
+  });
+
+  return criado;
+}
+
+async function atualizarEspacoComDb(db: Db, donoId: string, espacoId: string, dados: DadosEspaco) {
+  // Edição enquanto em análise "limpa" o pedido de correção: sinaliza pro
+  // admin que o anúncio foi atualizado e está pronto pra ser revisto de novo.
+  const [atual] = await db.select({ status: espacos.status }).from(espacos).where(eq(espacos.id, espacoId)).limit(1);
+
+  const [atualizado] = await db
+    .update(espacos)
+    .set({
+      ...dados,
+      ...(atual?.status === "em_analise" ? { motivoStatus: null } : {}),
+      atualizadoEm: new Date(),
+    })
+    .where(and(eq(espacos.id, espacoId), eq(espacos.donoId, donoId)))
+    .returning();
+  if (!atualizado) throw new Error("Espaço não encontrado.");
+  return atualizado;
+}
+
+export async function listarEspacosDoDono(donoId: string) {
+  return withDb(async (db) => {
+    return db
+      .select({
+        id: espacos.id,
+        slug: espacos.slug,
+        nome: espacos.nome,
+        bairro: espacos.bairro,
+        status: espacos.status,
+        criadoEm: espacos.criadoEm,
+      })
+      .from(espacos)
+      .where(eq(espacos.donoId, donoId))
+      .orderBy(desc(espacos.criadoEm));
+  });
+}
+
+export async function getEspacoDoDonoPorId(donoId: string, espacoId: string) {
+  return withDb(async (db) => {
+    const [espaco] = await db
+      .select()
+      .from(espacos)
+      .where(and(eq(espacos.id, espacoId), eq(espacos.donoId, donoId)))
+      .limit(1);
+    if (!espaco) return null;
+
+    const fotosDoEspaco = await db
+      .select()
+      .from(fotos)
+      .where(eq(fotos.espacoId, espaco.id))
+      .orderBy(asc(fotos.ordem));
+
+    return { ...espaco, fotos: fotosDoEspaco };
   });
 }
 
