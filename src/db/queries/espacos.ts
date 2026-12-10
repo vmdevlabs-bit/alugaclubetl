@@ -113,6 +113,18 @@ export async function listarEspacosDoDono(donoId: string) {
   });
 }
 
+// Pra telas que hoje mostram "o" espaço do dono (agenda, interesses,
+// reservas) mas precisam escolher um entre vários: usa o ?espacoId= da URL
+// se for válido, senão cai no primeiro da lista. null quando o dono ainda
+// não tem nenhum espaço.
+export async function resolverEspacoAtivo(donoId: string, espacoIdParam?: string) {
+  const espacosDoDono = await listarEspacosDoDono(donoId);
+  if (espacosDoDono.length === 0) return { espacos: espacosDoDono, selecionado: null };
+
+  const selecionado = espacosDoDono.find((e) => e.id === espacoIdParam) ?? espacosDoDono[0];
+  return { espacos: espacosDoDono, selecionado };
+}
+
 export async function getEspacoDoDonoPorId(donoId: string, espacoId: string) {
   return withDb(async (db) => {
     const [espaco] = await db

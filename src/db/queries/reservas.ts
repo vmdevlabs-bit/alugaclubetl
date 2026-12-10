@@ -14,31 +14,38 @@ import { temAcessoCompleto } from "@/lib/planos";
 
 const PRAZO_PRE_RESERVA_PADRAO = 3;
 
-async function getEspacoEAssinaturaDoDono(db: Db, donoId: string) {
+async function getAssinaturaDoDono(db: Db, donoId: string) {
   const [linha] = await db
     .select({
-      espacoId: espacos.id,
       plano: assinaturas.plano,
-      statusAssinatura: assinaturas.status,
+      status: assinaturas.status,
       proximaCobranca: assinaturas.proximaCobranca,
     })
-    .from(espacos)
-    .leftJoin(assinaturas, eq(assinaturas.donoId, espacos.donoId))
-    .where(eq(espacos.donoId, donoId))
+    .from(assinaturas)
+    .where(eq(assinaturas.donoId, donoId))
     .limit(1);
   return linha ?? null;
 }
 
+// Confere que o espaço existe e é desse dono — um dono pode ter vários
+// espaços, então nunca dá pra assumir "o" espaço por donoId sozinho.
+async function verificarEspacoDoDono(db: Db, donoId: string, espacoId: string) {
+  const [linha] = await db
+    .select({ id: espacos.id })
+    .from(espacos)
+    .where(and(eq(espacos.id, espacoId), eq(espacos.donoId, donoId)))
+    .limit(1);
+  return Boolean(linha);
+}
+
 // Única checagem de permissão de escrita na agenda — "7 dias de atraso ->
-// Básico" já está embutido em temAcessoCompleto, sem precisar de cron.
+// Básico" já está embutido em temAcessoCompleto, sem precisar de cron. A
+// assinatura é por CONTA, não por espaço: vale igual pra todos os espaços
+// desse dono.
 function podeEditarAgenda(
-  linha: { plano: string | null; statusAssinatura: string | null; proximaCobranca: string | null } | null,
+  assinatura: { plano: string | null; status: string | null; proximaCobranca: string | null } | null,
 ) {
-  if (!linha) return false;
-  return temAcessoCompleto(
-    { plano: linha.plano, status: linha.statusAssinatura, proximaCobranca: linha.proximaCobranca },
-    hojeCampoGrande(),
-  );
+  return temAcessoCompleto(assinatura, hojeCampoGrande());
 }
 
 export class SemPlanoCompletoError extends Error {
@@ -53,19 +60,14 @@ export class SemEspacoError extends Error {
   }
 }
 
-export async function listarInteressesDoDono(donoId: string) {
+export async function listarInteressesDoDono(donoId: string, espacoId: string) {
   return withDb(async (db) => {
-    const [espaco] = await db
-      .select({ id: espacos.id })
-      .from(espacos)
-      .where(eq(espacos.donoId, donoId))
-      .limit(1);
-    if (!espaco) return [];
+    if (!(await verificarEspacoDoDono(db, donoId, espacoId))) return [];
 
     return db
       .select()
       .from(interesses)
-      .where(eq(interesses.espacoId, espaco.id))
+      .where(eq(interesses.espacoId, espacoId))
       .orderBy(sql`${interesses.criadoEm} desc`);
   });
 }
@@ -80,10 +82,10 @@ function reservaEstaAtiva(status: string, expiraEm: Date | null) {
 // Leitura sempre liberada (inclusive após virar Básico: "agenda fica só para
 // leitura", os dados de quando foi Completo continuam visíveis). Só a
 // escrita (bloquear, transformar, editar) é bloqueada por podeEditar.
-export async function listarReservasDoMes(donoId: string, ano: number, mes: number) {
+export async function listarReservasDoMes(donoId: string, espacoId: string, ano: number, mes: number) {
   return withDb(async (db) => {
-    const info = await getEspacoEAssinaturaDoDono(db, donoId);
-    if (!info) return { reservas: [], podeEditar: false };
+    if (!(await verificarEspacoDoDono(db, donoId, espacoId))) return { reservas: [], podeEditar: false };
+    const assinatura = await getAssinaturaDoDono(db, donoId);
 
     const inicio = `${ano}-${String(mes).padStart(2, "0")}-01`;
     const fim = `${ano}-${String(mes).padStart(2, "0")}-31`;
@@ -91,63 +93,60 @@ export async function listarReservasDoMes(donoId: string, ano: number, mes: numb
     const linhas = await db
       .select()
       .from(reservas)
-      .where(
-        and(eq(reservas.espacoId, info.espacoId), gte(reservas.data, inicio), lte(reservas.data, fim)),
-      )
+      .where(and(eq(reservas.espacoId, espacoId), gte(reservas.data, inicio), lte(reservas.data, fim)))
       .orderBy(asc(reservas.data));
 
     return {
       reservas: linhas.filter((r) => reservaEstaAtiva(r.status, r.expiraEm)),
-      podeEditar: podeEditarAgenda(info),
+      podeEditar: podeEditarAgenda(assinatura),
     };
   });
 }
 
-export async function listarReservasDoDono(donoId: string) {
+export async function listarReservasDoDono(donoId: string, espacoId: string) {
   return withDb(async (db) => {
-    const info = await getEspacoEAssinaturaDoDono(db, donoId);
-    if (!info) return { reservas: [], podeEditar: false };
+    if (!(await verificarEspacoDoDono(db, donoId, espacoId))) return { reservas: [], podeEditar: false };
+    const assinatura = await getAssinaturaDoDono(db, donoId);
 
     const linhas = await db
       .select()
       .from(reservas)
-      .where(eq(reservas.espacoId, info.espacoId))
+      .where(eq(reservas.espacoId, espacoId))
       .orderBy(sql`${reservas.data} desc`);
 
-    return { reservas: linhas, podeEditar: podeEditarAgenda(info) };
+    return { reservas: linhas, podeEditar: podeEditarAgenda(assinatura) };
   });
 }
 
 export async function getReserva(donoId: string, reservaId: string) {
   return withDb(async (db) => {
-    const info = await getEspacoEAssinaturaDoDono(db, donoId);
-    if (!info) return null;
-
-    const [reserva] = await db
-      .select()
+    const [linha] = await db
+      .select({ reserva: reservas, espacoDonoId: espacos.donoId })
       .from(reservas)
-      .where(and(eq(reservas.id, reservaId), eq(reservas.espacoId, info.espacoId)))
+      .innerJoin(espacos, eq(espacos.id, reservas.espacoId))
+      .where(eq(reservas.id, reservaId))
       .limit(1);
-    if (!reserva) return null;
+    if (!linha || linha.espacoDonoId !== donoId) return null;
 
-    return { reserva, podeEditar: podeEditarAgenda(info) };
+    const assinatura = await getAssinaturaDoDono(db, donoId);
+    return { reserva: linha.reserva, podeEditar: podeEditarAgenda(assinatura) };
   });
 }
 
-export async function bloquearData(donoId: string, data: string, observacoes?: string) {
+export async function bloquearData(donoId: string, espacoId: string, data: string, observacoes?: string) {
   return withDb(async (db) => {
-    const info = await getEspacoEAssinaturaDoDono(db, donoId);
-    if (!info) throw new SemEspacoError();
-    if (!podeEditarAgenda(info)) throw new SemPlanoCompletoError();
+    if (!(await verificarEspacoDoDono(db, donoId, espacoId))) throw new SemEspacoError();
+    const assinatura = await getAssinaturaDoDono(db, donoId);
+    if (!podeEditarAgenda(assinatura)) throw new SemPlanoCompletoError();
 
     try {
       const [reserva] = await db
         .insert(reservas)
-        .values({ espacoId: info.espacoId, data, status: "bloqueada", observacoes })
+        .values({ espacoId, data, status: "bloqueada", observacoes })
         .returning();
 
       await db.insert(historico).values({
-        espacoId: info.espacoId,
+        espacoId,
         donoId,
         evento: "reserva_criada",
         dados: { reservaId: reserva.id, status: "bloqueada" },
@@ -163,16 +162,17 @@ export async function bloquearData(donoId: string, data: string, observacoes?: s
 
 export async function transformarEmReserva(donoId: string, interesseId: string) {
   return withDb(async (db) => {
-    const info = await getEspacoEAssinaturaDoDono(db, donoId);
-    if (!info) throw new SemEspacoError();
-    if (!podeEditarAgenda(info)) throw new SemPlanoCompletoError();
-
-    const [interesse] = await db
-      .select()
+    const [linha] = await db
+      .select({ interesse: interesses, espacoDonoId: espacos.donoId })
       .from(interesses)
-      .where(and(eq(interesses.id, interesseId), eq(interesses.espacoId, info.espacoId)))
+      .innerJoin(espacos, eq(espacos.id, interesses.espacoId))
+      .where(eq(interesses.id, interesseId))
       .limit(1);
-    if (!interesse) throw new Error("Interesse não encontrado.");
+    if (!linha || linha.espacoDonoId !== donoId) throw new Error("Interesse não encontrado.");
+    const interesse = linha.interesse;
+
+    const assinatura = await getAssinaturaDoDono(db, donoId);
+    if (!podeEditarAgenda(assinatura)) throw new SemPlanoCompletoError();
 
     const [configPrazo] = await db
       .select({ valor: configuracoes.valor })
@@ -187,7 +187,7 @@ export async function transformarEmReserva(donoId: string, interesseId: string) 
       const [reserva] = await db
         .insert(reservas)
         .values({
-          espacoId: info.espacoId,
+          espacoId: interesse.espacoId,
           interesseId: interesse.id,
           data: interesse.dataDesejada,
           status: "pre_reserva",
@@ -200,7 +200,7 @@ export async function transformarEmReserva(donoId: string, interesseId: string) 
         .returning();
 
       await db.insert(historico).values({
-        espacoId: info.espacoId,
+        espacoId: interesse.espacoId,
         donoId,
         evento: "reserva_criada",
         dados: { reservaId: reserva.id, status: "pre_reserva", interesseId },
@@ -224,9 +224,16 @@ export type AtualizacaoReserva = {
 
 export async function atualizarReserva(donoId: string, reservaId: string, dados: AtualizacaoReserva) {
   return withDb(async (db) => {
-    const info = await getEspacoEAssinaturaDoDono(db, donoId);
-    if (!info) throw new SemEspacoError();
-    if (!podeEditarAgenda(info)) throw new SemPlanoCompletoError();
+    const [linha] = await db
+      .select({ espacoId: reservas.espacoId, espacoDonoId: espacos.donoId })
+      .from(reservas)
+      .innerJoin(espacos, eq(espacos.id, reservas.espacoId))
+      .where(eq(reservas.id, reservaId))
+      .limit(1);
+    if (!linha || linha.espacoDonoId !== donoId) throw new SemEspacoError();
+
+    const assinatura = await getAssinaturaDoDono(db, donoId);
+    if (!podeEditarAgenda(assinatura)) throw new SemPlanoCompletoError();
 
     const valor = dados.valor !== undefined ? Number(dados.valor) : undefined;
     const sinal = dados.sinal !== undefined ? Number(dados.sinal) : undefined;
@@ -240,12 +247,12 @@ export async function atualizarReserva(donoId: string, reservaId: string, dados:
           ...dados,
           saldo,
         })
-        .where(and(eq(reservas.id, reservaId), eq(reservas.espacoId, info.espacoId)))
+        .where(eq(reservas.id, reservaId))
         .returning();
       if (!atualizada) throw new Error("Reserva não encontrada.");
 
       await db.insert(historico).values({
-        espacoId: info.espacoId,
+        espacoId: linha.espacoId,
         donoId,
         evento: "reserva_alterada",
         dados: { reservaId, ...dados },

@@ -33,10 +33,12 @@ const ROTULO_STATUS: Record<string, string> = {
 
 export function DiaDetalhe({
   data,
+  espacoId,
   reserva,
   podeEditar,
 }: {
   data: string;
+  espacoId: string;
   reserva: Reserva | null;
   podeEditar: boolean;
 }) {
@@ -102,6 +104,7 @@ export function DiaDetalhe({
     <form action={formAction} className="space-y-3 rounded-lg border p-4">
       <h2 className="font-medium">{formatarDataPtBr(data)} — Livre</h2>
       <input type="hidden" name="data" value={data} />
+      <input type="hidden" name="espacoId" value={espacoId} />
       <Textarea name="observacoes" placeholder="Observações (opcional)" />
       {state?.erro && <p className="text-sm text-destructive">{state.erro}</p>}
       <Button type="submit" disabled={pending}>

@@ -10,10 +10,11 @@ export async function bloquearDataAction(_prevState: unknown, formData: FormData
   if (!usuario) return { erro: "Sessão expirada, faça login novamente." };
 
   const data = String(formData.get("data") ?? "");
+  const espacoId = String(formData.get("espacoId") ?? "");
   const observacoes = String(formData.get("observacoes") ?? "").trim() || undefined;
 
   try {
-    await bloquearData(usuario.id, data, observacoes);
+    await bloquearData(usuario.id, espacoId, data, observacoes);
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Não foi possível bloquear a data." };
   }

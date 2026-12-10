@@ -31,11 +31,13 @@ const DIAS_SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 export function CalendarioGrid({
   ano,
   mes,
+  espacoId,
   reservas,
   dataSelecionada,
 }: {
   ano: number;
   mes: number;
+  espacoId: string;
   reservas: ReservaResumo[];
   dataSelecionada?: string;
 }) {
@@ -68,7 +70,7 @@ export function CalendarioGrid({
           return (
             <Link
               key={data}
-              href={`/painel/agenda?mes=${mesParam}&data=${data}`}
+              href={`/painel/agenda?mes=${mesParam}&data=${data}&espacoId=${espacoId}`}
               className={cn(
                 "flex aspect-square flex-col items-center justify-center rounded-md border text-sm",
                 status ? COR[status] : "bg-background hover:bg-muted",
