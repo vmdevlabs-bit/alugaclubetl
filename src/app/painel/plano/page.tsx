@@ -71,7 +71,7 @@ export default async function PlanoPage() {
             <div
               key={p.id}
               className={cn(
-                "relative flex flex-col gap-5 rounded-xl border p-6",
+                "relative flex min-w-0 flex-col gap-5 rounded-xl border p-6",
                 destacado ? "border-primary shadow-sm" : "border-border",
               )}
             >
