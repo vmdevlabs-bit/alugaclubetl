@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -67,6 +68,7 @@ export function PlanoAcoes({
         disabled={pending}
         onClick={aoAssinar}
       >
+        {pending && <Loader2 className="h-4 w-4 animate-spin" />}
         {pending ? "Gerando link..." : textoAssinar}
       </Button>
       {mostrarCancelar && (

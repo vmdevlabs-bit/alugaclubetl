@@ -1,6 +1,7 @@
 "use client";
 
-import { useTransition } from "react";
+import { Loader2 } from "lucide-react";
+import { useState, useTransition } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatarDataPtBr } from "@/lib/datas";
@@ -27,6 +28,7 @@ export function InteressesLista({
   planoCompleto: boolean;
 }) {
   const [pending, startTransition] = useTransition();
+  const [transformandoId, setTransformandoId] = useState<string | null>(null);
 
   if (interesses.length === 0) {
     return <p className="text-muted-foreground">Nenhum interesse recebido ainda.</p>;
@@ -64,13 +66,19 @@ export function InteressesLista({
                 type="button"
                 size="sm"
                 disabled={pending}
-                onClick={() =>
-                  startTransition(() => {
-                    transformarInteresseEmReserva(interesse.id);
-                  })
-                }
+                onClick={() => {
+                  setTransformandoId(interesse.id);
+                  startTransition(async () => {
+                    try {
+                      await transformarInteresseEmReserva(interesse.id);
+                    } finally {
+                      setTransformandoId(null);
+                    }
+                  });
+                }}
               >
-                Transformar em reserva
+                {transformandoId === interesse.id && <Loader2 className="h-4 w-4 animate-spin" />}
+                {transformandoId === interesse.id ? "Transformando..." : "Transformar em reserva"}
               </Button>
             )}
           </div>
