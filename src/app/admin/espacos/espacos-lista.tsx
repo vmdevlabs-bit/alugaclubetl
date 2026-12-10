@@ -132,8 +132,9 @@ export function EspacosPublicados({ espacos }: { espacos: Moderado[] }) {
               variant="outline"
               disabled={pending}
               onClick={() => {
-                const motivo = prompt("Motivo (opcional):") ?? undefined;
-                rodar(() => pausarAction(e.id, motivo));
+                const motivo = prompt("Motivo (opcional):");
+                if (motivo === null) return;
+                rodar(() => pausarAction(e.id, motivo || undefined));
               }}
             >
               Pausar
@@ -144,8 +145,10 @@ export function EspacosPublicados({ espacos }: { espacos: Moderado[] }) {
               variant="destructive"
               disabled={pending}
               onClick={() => {
-                const motivo = prompt("Motivo (opcional):") ?? undefined;
-                rodar(() => removerAction(e.id, motivo));
+                const motivo = prompt("Motivo (opcional):");
+                if (motivo === null) return;
+                if (!confirm(`Remover "${e.nome}"? Isso é definitivo, não tem reativar depois.`)) return;
+                rodar(() => removerAction(e.id, motivo || undefined));
               }}
             >
               Remover
