@@ -45,7 +45,12 @@ export function planoEfetivo(assinatura: AssinaturaInfo | null | undefined, hoje
   return hoje < limite ? plano : "basico";
 }
 
+// null/undefined aqui é "nunca assinou nada" — diferente de uma assinatura
+// Plus/Pro que caiu pro Básico por atraso (essa continua com a cota do
+// Básico, só perde agenda/financeiro). Sem assinatura alguma, a cota é 0:
+// precisa assinar ao menos o Básico antes de publicar o primeiro espaço.
 export function limitePublicacoes(assinatura: AssinaturaInfo | null | undefined, hoje: string): number {
+  if (!assinatura) return 0;
   return LIMITE_PUBLICACOES[planoEfetivo(assinatura, hoje)];
 }
 

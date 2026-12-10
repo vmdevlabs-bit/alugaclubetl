@@ -126,17 +126,30 @@ export async function confirmarPagamento(pagamentoId: string, hoje: string) {
         const baseProximaCobranca = assinatura?.proximaCobranca
           ? maiorData(hoje, assinatura.proximaCobranca)
           : hoje;
+        const proximaCobranca = somarMeses(baseProximaCobranca, 1);
 
-        await tx
-          .update(assinaturas)
-          .set({
+        // Primeira assinatura desse dono (nunca pagou nada antes): o cadastro
+        // não cria mais essa linha de graça, então pode não existir ainda.
+        if (assinatura) {
+          await tx
+            .update(assinaturas)
+            .set({
+              plano: planoSolicitado,
+              status: "ativa",
+              cobrancasPagas: sql`${assinaturas.cobrancasPagas} + 1`,
+              proximaCobranca,
+              atualizadoEm: new Date(),
+            })
+            .where(eq(assinaturas.donoId, pago.donoId));
+        } else {
+          await tx.insert(assinaturas).values({
+            donoId: pago.donoId,
             plano: planoSolicitado,
             status: "ativa",
-            cobrancasPagas: sql`${assinaturas.cobrancasPagas} + 1`,
-            proximaCobranca: somarMeses(baseProximaCobranca, 1),
-            atualizadoEm: new Date(),
-          })
-          .where(eq(assinaturas.donoId, pago.donoId));
+            cobrancasPagas: 1,
+            proximaCobranca,
+          });
+        }
 
         if (planoAnterior !== planoSolicitado) {
           await tx.insert(historico).values({

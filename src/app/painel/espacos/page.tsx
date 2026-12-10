@@ -31,12 +31,14 @@ export default async function MeusEspacosPage() {
         <div>
           <h1 className="text-xl font-semibold">Meus espaços</h1>
           <p className="text-sm text-muted-foreground">
-            {espacos.length} de {limite} publicação(ões) do seu plano.
+            {limite === 0
+              ? "Você ainda não tem um plano assinado."
+              : `${espacos.length} de ${limite} publicação(ões) do seu plano.`}
           </p>
         </div>
         {bateuCota ? (
           <Link href="/painel/plano" className="text-sm underline">
-            Fazer upgrade pra cadastrar mais
+            {limite === 0 ? "Assinar um plano" : "Fazer upgrade pra cadastrar mais"}
           </Link>
         ) : (
           <Link href="/painel/espacos/novo" className={buttonVariants({ size: "sm" })}>

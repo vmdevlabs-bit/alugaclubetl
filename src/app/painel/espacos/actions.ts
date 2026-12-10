@@ -39,7 +39,10 @@ export async function salvarEspacoDonoAction(_prevState: unknown, formData: Form
   const limite = limitePublicacoes(assinatura, hojeCampoGrande());
   if (existentes.length >= limite) {
     return {
-      erro: `Seu plano permite até ${limite} publicação(ões). Faça upgrade em "Meu plano" pra cadastrar mais espaços.`,
+      erro:
+        limite === 0
+          ? 'Assine um plano em "Meu plano" antes de cadastrar seu espaço.'
+          : `Seu plano permite até ${limite} publicação(ões). Faça upgrade em "Meu plano" pra cadastrar mais espaços.`,
     };
   }
 

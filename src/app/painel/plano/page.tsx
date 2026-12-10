@@ -34,7 +34,9 @@ export default async function PlanoPage() {
 
   const { assinatura, pagamentos } = await getPlanoDoDono(usuario.id);
   const hoje = hojeCampoGrande();
-  const planoAtual = planoEfetivo(assinatura, hoje);
+  // null (nunca assinou nada) é diferente de "Básico" — não marca nenhum card
+  // como atual nesse caso, mesmo o Básico sendo o fallback de planoEfetivo.
+  const planoAtual = assinatura ? planoEfetivo(assinatura, hoje) : null;
   const atraso = diasDeAtraso(assinatura?.proximaCobranca, hoje);
   const assinante = assinatura?.plano && assinatura.plano !== "basico" && assinatura?.status === "ativa";
   const cancelado = assinatura?.status === "cancelada";
