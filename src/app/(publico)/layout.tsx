@@ -1,3 +1,4 @@
+import { Menu } from "lucide-react";
 import Link from "next/link";
 
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -27,6 +28,25 @@ export default function PublicoLayout({ children }: { children: React.ReactNode 
             <Link href="/cadastro" className={buttonVariants({ size: "sm" })}>
               Anunciar meu espaço
             </Link>
+            <details className="relative sm:hidden">
+              <summary
+                className="flex h-9 w-9 list-none items-center justify-center rounded-md hover:bg-accent [&::-webkit-details-marker]:hidden"
+                aria-label="Abrir menu"
+              >
+                <Menu className="h-5 w-5" />
+              </summary>
+              <nav className="absolute top-full right-0 mt-2 flex w-40 flex-col gap-1 rounded-md border bg-popover p-2 text-sm font-medium shadow-md">
+                <Link href="/espacos" className="rounded px-2 py-1.5 text-popover-foreground hover:bg-accent">
+                  Espaços
+                </Link>
+                <Link href="/termos" className="rounded px-2 py-1.5 text-popover-foreground hover:bg-accent">
+                  Termos
+                </Link>
+                <Link href="/login" className="rounded px-2 py-1.5 text-popover-foreground hover:bg-accent">
+                  Entrar
+                </Link>
+              </nav>
+            </details>
           </div>
         </div>
       </header>

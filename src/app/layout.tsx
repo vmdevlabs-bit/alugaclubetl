@@ -25,6 +25,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* O build do OpenNext/Cloudflare injeta uma chamada a __name() no
+            script inline do next-themes (helper do esbuild pra preservar
+            nome de função), sem incluir a definição do helper — isso
+            quebrava o script de tema com ReferenceError. Polyfill mínimo,
+            precisa rodar antes de qualquer outro script da página. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "var __name = window.__name || function(e, n) { try { Object.defineProperty(e, 'name', { value: n, configurable: true }); } catch (_) {} return e; };",
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           {children}
