@@ -58,6 +58,13 @@ export function InteresseForm({ slug }: { slug: string }) {
           Autorizo enviar meus dados ao dono deste espaço
         </Label>
       </div>
+      <p className="text-xs text-muted-foreground">
+        Veja como tratamos seus dados na{" "}
+        <a href="/privacidade" target="_blank" rel="noreferrer" className="underline">
+          Política de Privacidade
+        </a>
+        .
+      </p>
 
       {state?.erro && <p className="text-sm text-destructive">{state.erro}</p>}
 

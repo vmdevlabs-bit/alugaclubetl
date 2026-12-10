@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function PublicoLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between border-b px-6 py-4">
         <Link href="/" className="font-semibold">
           Aluga Clube TL
@@ -16,7 +16,15 @@ export default function PublicoLayout({ children }: { children: React.ReactNode 
           </Link>
         </nav>
       </header>
-      <main>{children}</main>
+      <main className="flex-1">{children}</main>
+      <footer className="mt-auto flex flex-wrap justify-center gap-4 border-t px-6 py-6 text-sm text-muted-foreground">
+        <Link href="/termos" className="hover:text-foreground">
+          Termos de uso
+        </Link>
+        <Link href="/privacidade" className="hover:text-foreground">
+          Privacidade
+        </Link>
+      </footer>
     </div>
   );
 }

@@ -54,6 +54,17 @@ export default function CadastroPage() {
           <Button type="submit" className="w-full" disabled={pending}>
             {pending ? "Criando conta..." : "Criar conta"}
           </Button>
+          <p className="text-xs text-muted-foreground">
+            Ao criar conta, você concorda com os{" "}
+            <Link href="/termos" target="_blank" className="underline">
+              Termos de Uso
+            </Link>{" "}
+            e a{" "}
+            <Link href="/privacidade" target="_blank" className="underline">
+              Política de Privacidade
+            </Link>
+            .
+          </p>
         </form>
         <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
           <div className="h-px flex-1 bg-border" />
