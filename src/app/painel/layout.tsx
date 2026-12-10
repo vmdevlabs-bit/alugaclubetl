@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 
 import { sair } from "@/app/(auth)/actions";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { getUsuarioAtual } from "@/lib/auth";
 
@@ -34,11 +35,14 @@ export default async function PainelLayout({ children }: { children: React.React
             Meu plano
           </Link>
         </nav>
-        <form action={sair}>
-          <Button type="submit" variant="ghost" size="sm">
-            Sair
-          </Button>
-        </form>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <form action={sair}>
+            <Button type="submit" variant="ghost" size="sm">
+              Sair
+            </Button>
+          </form>
+        </div>
       </header>
       <main className="mx-auto max-w-4xl p-6">{children}</main>
     </div>

@@ -4,36 +4,118 @@ import { buttonVariants } from "@/components/ui/button";
 import { listarDestaques } from "@/db/queries/publico";
 
 import { EspacoCard } from "./espaco-card";
+import { EspacoMockup } from "./espaco-mockup";
 
 export const dynamic = "force-dynamic";
+
+const TIPOS_TICKER = [
+  "Chácara",
+  "Rancho",
+  "Clube com piscina",
+  "Salão",
+  "Churrasqueira",
+  "Som permitido",
+  "Área de lazer",
+];
+
+const PASSOS = [
+  {
+    numero: "1",
+    titulo: "Busque pelo bairro e pela data",
+    descricao: "Filtre por capacidade, piscina, churrasqueira e veja quem está livre no fim de semana.",
+  },
+  {
+    numero: "2",
+    titulo: "Veja fotos e fale com o dono",
+    descricao: "Sem cadastro, sem intermediário. Um clique abre o WhatsApp direto com o dono do espaço.",
+  },
+  {
+    numero: "3",
+    titulo: "Combine e aproveite a festa",
+    descricao: "Preço, sinal e detalhes da locação ficam só entre você e o dono — a plataforma não cobra nada disso.",
+  },
+];
 
 export default async function HomePage() {
   const destaques = await listarDestaques(3);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-10 p-6">
-      <section className="space-y-4 text-center">
-        <h1 className="text-2xl font-semibold">
-          Chácaras, ranchos e clubes para festas em Três Lagoas
-        </h1>
-        <p className="text-muted-foreground">
-          Veja fotos, estrutura e fale direto com o dono pelo WhatsApp.
-        </p>
-        <Link href="/espacos" className={buttonVariants({ size: "lg" })}>
-          Ver espaços
-        </Link>
+    <div>
+      <section className="mx-auto max-w-6xl px-6 pt-16 pb-10 sm:pt-24">
+        <div className="grid items-center gap-12 lg:grid-cols-2">
+          <div className="space-y-6">
+            <h1 className="text-4xl leading-[1.05] font-black tracking-tight sm:text-6xl">
+              Ache a chácara certa pra sua festa em Três Lagoas
+            </h1>
+            <p className="max-w-md text-lg text-muted-foreground">
+              Chácaras, ranchos e clubes com piscina, com fotos, estrutura e contato direto com o dono pelo
+              WhatsApp — sem taxa pra quem procura.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/espacos" className={buttonVariants({ size: "lg" })}>
+                Ver espaços disponíveis
+              </Link>
+              <Link href="/cadastro" className={buttonVariants({ size: "lg", variant: "outline" })}>
+                Anunciar meu espaço
+              </Link>
+            </div>
+          </div>
+          <EspacoMockup />
+        </div>
+      </section>
+
+      <div className="overflow-hidden border-y border-border/70 bg-secondary/40 py-3">
+        <div className="flex w-max gap-10 animate-marquee text-sm font-medium tracking-wide text-muted-foreground">
+          {[...TIPOS_TICKER, ...TIPOS_TICKER].map((tipo, i) => (
+            <span key={i} className="flex items-center gap-10">
+              {tipo}
+              <span aria-hidden className="text-primary">
+                •
+              </span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <section className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+        <h2 className="max-w-lg text-2xl font-bold sm:text-3xl">Do bairro ao WhatsApp em três passos</h2>
+        <div className="mt-10 grid gap-10 sm:grid-cols-3">
+          {PASSOS.map((passo) => (
+            <div key={passo.numero} className="space-y-3">
+              <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                {passo.numero}
+              </span>
+              <h3 className="font-semibold">{passo.titulo}</h3>
+              <p className="text-sm text-muted-foreground">{passo.descricao}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {destaques.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold">Em destaque</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <section className="mx-auto max-w-6xl px-6 pb-16 sm:pb-24">
+          <h2 className="text-2xl font-bold sm:text-3xl">Em destaque</h2>
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
             {destaques.map((espaco) => (
               <EspacoCard key={espaco.id} espaco={espaco} />
             ))}
           </div>
         </section>
       )}
+
+      <section className="border-t border-border/70 bg-secondary/40">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-6 py-16 sm:flex-row sm:items-center sm:justify-between sm:py-20">
+          <div className="space-y-2">
+            <h2 className="text-2xl font-bold sm:text-3xl">Tem uma chácara, rancho ou clube?</h2>
+            <p className="max-w-md text-muted-foreground">
+              Cadastre o seu espaço de graça e comece a receber mensagens de interesse direto no seu WhatsApp.
+            </p>
+          </div>
+          <Link href="/cadastro" className={buttonVariants({ size: "lg" })}>
+            Anunciar meu espaço
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }
