@@ -1,4 +1,5 @@
 import { listarEspacosPublicados } from "@/db/queries/publico";
+import { latitudeValida, longitudeValida } from "@/lib/distancia";
 
 import { EspacoCard } from "../espaco-card";
 import { FiltrosForm } from "./filtros-form";
@@ -10,7 +11,13 @@ const TIPOS_VALIDOS = ["chacara", "rancho", "clube", "salao"] as const;
 export default async function EspacosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tipo?: string; capacidadeMin?: string; estrutura?: string | string[] }>;
+  searchParams: Promise<{
+    tipo?: string;
+    capacidadeMin?: string;
+    estrutura?: string | string[];
+    lat?: string;
+    lng?: string;
+  }>;
 }) {
   const params = await searchParams;
   const tipo = TIPOS_VALIDOS.includes(params.tipo as (typeof TIPOS_VALIDOS)[number])
@@ -23,12 +30,18 @@ export default async function EspacosPage({
       : [params.estrutura]
     : [];
 
-  const espacos = await listarEspacosPublicados({ tipo, capacidadeMin, estrutura });
+  // Nunca confia em query param sem validar: só usa se for um número plausível.
+  const latParsed = params.lat ? Number(params.lat) : undefined;
+  const lngParsed = params.lng ? Number(params.lng) : undefined;
+  const lat = latParsed !== undefined && latitudeValida(latParsed) ? latParsed : undefined;
+  const lng = lngParsed !== undefined && longitudeValida(lngParsed) ? lngParsed : undefined;
+
+  const espacos = await listarEspacosPublicados({ tipo, capacidadeMin, estrutura, lat, lng });
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <h1 className="text-xl font-semibold">Espaços em Três Lagoas</h1>
-      <FiltrosForm tipo={tipo} capacidadeMin={params.capacidadeMin} estrutura={estrutura} />
+      <FiltrosForm tipo={tipo} capacidadeMin={params.capacidadeMin} estrutura={estrutura} lat={lat} lng={lng} />
 
       {espacos.length === 0 ? (
         <p className="text-muted-foreground">Nenhum espaço encontrado com esses filtros.</p>

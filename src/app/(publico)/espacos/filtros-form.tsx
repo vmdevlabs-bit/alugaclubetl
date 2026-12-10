@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/select";
 import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 
+import { LocalizacaoBotao } from "./localizacao-botao";
+
 const TIPOS = [
   { value: "chacara", label: "Chácara" },
   { value: "rancho", label: "Rancho" },
@@ -23,13 +25,19 @@ export function FiltrosForm({
   tipo,
   capacidadeMin,
   estrutura,
+  lat,
+  lng,
 }: {
   tipo?: string;
   capacidadeMin?: string;
   estrutura: string[];
+  lat?: number;
+  lng?: number;
 }) {
   return (
     <form className="flex flex-wrap items-end gap-4 rounded-lg border p-4">
+      {lat !== undefined && <input type="hidden" name="lat" value={lat} />}
+      {lng !== undefined && <input type="hidden" name="lng" value={lng} />}
       <div className="space-y-2">
         <Label htmlFor="tipo">Tipo</Label>
         <Select name="tipo" defaultValue={tipo ?? "todos"}>
@@ -74,6 +82,7 @@ export function FiltrosForm({
       </div>
 
       <Button type="submit">Filtrar</Button>
+      <LocalizacaoBotao temLocalizacao={lat !== undefined && lng !== undefined} />
     </form>
   );
 }

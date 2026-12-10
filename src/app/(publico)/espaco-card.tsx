@@ -18,6 +18,7 @@ export type EspacoCardDados = {
   capacidade: number;
   precoAPartir: string | null;
   verificado: boolean;
+  distanciaKm?: number | null;
   capa: string | null;
 };
 
@@ -47,6 +48,9 @@ export function EspacoCard({ espaco }: { espaco: EspacoCardDados }) {
         </p>
         {espaco.precoAPartir && (
           <p className="text-sm font-medium">A partir de R$ {espaco.precoAPartir}</p>
+        )}
+        {typeof espaco.distanciaKm === "number" && (
+          <p className="text-sm text-muted-foreground">~{espaco.distanciaKm.toFixed(1)} km de você</p>
         )}
       </div>
     </Link>

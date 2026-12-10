@@ -85,7 +85,23 @@ export type FiltrosEspacos = {
   tipo?: "chacara" | "rancho" | "clube" | "salao";
   capacidadeMin?: number;
   estrutura?: string[];
+  // Localização de quem está buscando (navegador), não do espaço.
+  lat?: number;
+  lng?: number;
 };
+
+// Haversine em SQL (km), pra ordenar o banco inteiro por distância — não só
+// os que o rodízio de destaque já tinha escolhido antes de aplicar o limit.
+// NULL quando o espaço não tem latitude/longitude salva (fica por último).
+function distanciaSql(lat: number, lng: number) {
+  return sql<number | null>`(
+    2 * 6371 * asin(sqrt(
+      power(sin(radians((${lat}::float8 - ${espacos.latitude}) / 2)), 2)
+      + cos(radians(${espacos.latitude})) * cos(radians(${lat}::float8))
+        * power(sin(radians((${lng}::float8 - ${espacos.longitude}) / 2)), 2)
+    ))
+  )`;
+}
 
 // "No máximo 3 por lista, em rodízio" vale pra qualquer lista, não só pro
 // carrossel da home — sem isso, muitos Completo/impulsionado ao mesmo tempo
@@ -116,14 +132,21 @@ export async function listarEspacosPublicados(filtros: FiltrosEspacos = {}) {
     // — `any()` com isso quebra pra 1 elemento (vira any('x') em vez de any(array['x'])).
     const emRodizio = destaques.length > 0 ? inArray(espacos.id, destaques) : sql`false`;
 
+    // Com localização: destaque continua no topo (é o diferencial do plano),
+    // mas o resto da lista ordena por distância em vez do rodízio por hash.
+    const temLocalizacao = filtros.lat !== undefined && filtros.lng !== undefined;
+    const distancia = temLocalizacao ? distanciaSql(filtros.lat!, filtros.lng!) : null;
+
     const linhas = await db
-      .select(colunasPublicas)
+      .select(distancia ? { ...colunasPublicas, distanciaKm: distancia } : { ...colunasPublicas, distanciaKm: sql<null>`null` })
       .from(espacos)
       .leftJoin(assinaturas, eq(assinaturas.donoId, espacos.donoId))
       .where(and(...condicoes))
       .orderBy(
         sql`case when ${emRodizio} then 0 else 1 end`,
-        sql`md5(${espacos.id}::text || ${HOJE_CAMPO_GRANDE}::text)`,
+        ...(distancia
+          ? [sql`${distancia} asc nulls last`]
+          : [sql`md5(${espacos.id}::text || ${HOJE_CAMPO_GRANDE}::text)`]),
         desc(espacos.atualizadoEm),
       )
       .limit(60);

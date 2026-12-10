@@ -10,6 +10,7 @@ import {
   adicionarFoto,
   contarFotos,
   removerFoto,
+  salvarLocalizacao,
   salvarMeuEspaco,
 } from "@/db/queries/espacos";
 import { solicitarVerificacao } from "@/db/queries/pagamentos";
@@ -75,6 +76,22 @@ export async function salvarEspaco(_prevState: unknown, formData: FormData) {
 
   revalidatePath("/painel/anuncio");
   return { sucesso: "Anúncio salvo." };
+}
+
+export async function salvarLocalizacaoAction(latitude: number, longitude: number) {
+  const usuario = await getUsuarioAtual();
+  if (!usuario) throw new Error("Sessão expirada");
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    Math.abs(latitude) > 90 ||
+    Math.abs(longitude) > 180
+  ) {
+    throw new Error("Localização inválida.");
+  }
+
+  await salvarLocalizacao(usuario.id, latitude, longitude);
+  revalidatePath("/painel/anuncio");
 }
 
 export async function solicitarVerificacaoAction() {

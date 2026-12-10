@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   integer,
   jsonb,
   numeric,
@@ -82,6 +83,11 @@ export const espacos = pgTable(
     // privado, nunca vai para o site — ver view espacos_publicos (M1/M2)
     endereco: text("endereco").notNull(),
     capacidade: integer("capacidade").notNull(),
+    // Coordenada do espaço em si (não geocodificada a partir do endereço) —
+    // usada só pra ordenar por distância, nunca exposta ao público além do
+    // "~X km" já arredondado. Ver src/lib/distancia.ts.
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
     precoAPartir: numeric("preco_a_partir", { precision: 10, scale: 2 }),
     descricao: text("descricao"),
     estrutura: text("estrutura").array().notNull().default(sql`'{}'::text[]`),

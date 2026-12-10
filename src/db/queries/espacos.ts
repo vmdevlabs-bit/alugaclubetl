@@ -118,6 +118,20 @@ export async function salvarMeuEspaco(donoId: string, dados: DadosEspaco) {
   });
 }
 
+// Coordenada vem do GPS do navegador de quem está no espaço (dono), não de
+// geocodificação do endereço — é bem mais precisa pra zona rural/rodovia.
+export async function salvarLocalizacao(donoId: string, latitude: number, longitude: number) {
+  return withDb(async (db) => {
+    const [atualizado] = await db
+      .update(espacos)
+      .set({ latitude, longitude, atualizadoEm: new Date() })
+      .where(eq(espacos.donoId, donoId))
+      .returning({ id: espacos.id });
+    if (!atualizado) throw new Error("Espaço não encontrado.");
+    return atualizado;
+  });
+}
+
 export async function verificarDono(db: Db, donoId: string, espacoId: string) {
   const [espaco] = await db
     .select({ id: espacos.id })

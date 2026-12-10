@@ -8,6 +8,7 @@ import { MESES_VALIDADE_VERIFICACAO, verificacaoValida } from "@/lib/verificacao
 
 import { EspacoForm } from "./espaco-form";
 import { FotoUploader } from "./foto-uploader";
+import { LocalizacaoAcoes } from "./localizacao-acoes";
 import { VerificacaoAcoes } from "./verificacao-acoes";
 
 export default async function MeuAnuncioPage() {
@@ -52,6 +53,8 @@ export default async function MeuAnuncioPage() {
       <EspacoForm espaco={espaco} />
 
       {espaco && <FotoUploader espacoId={espaco.id} fotos={espaco.fotos} />}
+
+      {espaco && <LocalizacaoAcoes temLocalizacao={espaco.latitude !== null} />}
 
       {espaco && (
         <div className="space-y-2 rounded-lg border p-4">
