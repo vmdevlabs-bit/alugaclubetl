@@ -27,6 +27,15 @@ export function linkAgendarVerificacao(params: { whatsappDono: string; espacoNom
   return `https://wa.me/55${params.whatsappDono}?text=${mensagem}`;
 }
 
+// Compartilhar o anúncio sem número fixo — abre o seletor de contato do
+// WhatsApp, diferente dos outros links daqui que já miram um número.
+export function linkCompartilharEspaco(params: { nome: string; url: string }) {
+  const mensagem = encodeURIComponent(
+    `Dá uma olhada no ${params.nome} no Aluga Clube TL: ${params.url}`,
+  );
+  return `https://wa.me/?text=${mensagem}`;
+}
+
 export function linkRespostaInteresse(params: {
   telefoneInteressado: string;
   nomeInteressado: string;
