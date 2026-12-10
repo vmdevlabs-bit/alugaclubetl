@@ -14,6 +14,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           Admin
         </Link>
         <nav className="flex items-center gap-4 text-sm text-muted-foreground">
+          <Link href="/admin/espacos" className="hover:text-foreground">
+            Espaços
+          </Link>
+          <Link href="/admin/verificacoes" className="hover:text-foreground">
+            Verificações
+          </Link>
+          <Link href="/admin/impulsos" className="hover:text-foreground">
+            Impulsos
+          </Link>
+          <Link href="/admin/denuncias" className="hover:text-foreground">
+            Denúncias
+          </Link>
           <Link href="/admin/financeiro" className="hover:text-foreground">
             Financeiro
           </Link>

@@ -76,3 +76,9 @@ export function diferencaEmDias(antes: string, depois: string): number {
 export function maiorData(a: string, b: string): string {
   return a > b ? a : b;
 }
+
+// Dia da semana (0=domingo .. 6=sábado) de uma data "YYYY-MM-DD", em UTC puro.
+export function diaDaSemana(data: string): number {
+  const { ano, mes, dia } = partesData(data);
+  return new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay();
+}

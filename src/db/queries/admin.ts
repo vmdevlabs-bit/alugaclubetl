@@ -1,8 +1,51 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 
 import { withDb } from "@/db";
-import { assinaturas, authUsers, espacos, historico, pagamentos, perfis } from "@/db/schema";
-import { maiorData, somarMeses } from "@/lib/datas";
+import { assinaturas, authUsers, espacos, historico, impulsos, pagamentos, perfis } from "@/db/schema";
+import { hojeCampoGrande, maiorData, somarMeses } from "@/lib/datas";
+import { periodoImpulso, type TipoImpulso } from "@/lib/impulsos";
+import { temAcessoCompleto } from "@/lib/planos";
+
+export async function getResumoFinanceiro() {
+  return withDb(async (db) => {
+    const hoje = hojeCampoGrande();
+    const primeiroDiaMes = `${hoje.slice(0, 7)}-01`;
+
+    const todasAssinaturas = await db
+      .select({ plano: assinaturas.plano, status: assinaturas.status, proximaCobranca: assinaturas.proximaCobranca })
+      .from(assinaturas);
+
+    const assinaturasAtivas = todasAssinaturas.filter((a) => temAcessoCompleto(a, hoje)).length;
+    // "Inadimplente" independe do acesso já ter caído pro Básico: é qualquer
+    // assinatura Completo/ativa com cobrança vencida (inclui quem ainda está
+    // na carência dos 7 dias).
+    const inadimplentes = todasAssinaturas.filter(
+      (a) => a.plano === "completo" && a.status === "ativa" && !!a.proximaCobranca && hoje > a.proximaCobranca,
+    ).length;
+
+    const [pagamentosMes] = await db
+      .select({ total: sql<string>`coalesce(sum(${pagamentos.valor}), 0)` })
+      .from(pagamentos)
+      .where(
+        and(
+          eq(pagamentos.pago, true),
+          sql`(${pagamentos.pagoEm} at time zone 'America/Campo_Grande')::date >= ${primeiroDiaMes}::date`,
+        ),
+      );
+
+    const [receitaImpulsos] = await db
+      .select({ total: sql<string>`coalesce(sum(${pagamentos.valor}), 0)` })
+      .from(pagamentos)
+      .where(and(eq(pagamentos.pago, true), eq(pagamentos.tipo, "impulso")));
+
+    return {
+      assinaturasAtivas,
+      inadimplentes,
+      pagamentosDoMes: pagamentosMes.total,
+      receitaImpulsos: receitaImpulsos.total,
+    };
+  });
+}
 
 export async function listarPagamentosPendentes() {
   return withDb(async (db) => {
@@ -67,6 +110,26 @@ export async function confirmarPagamento(pagamentoId: string, hoje: string) {
           });
         }
       }
+
+      if (pago.tipo === "impulso") {
+        if (!pago.referenciaId) throw new Error("Pagamento de impulso sem impulso vinculado.");
+
+        const [impulso] = await tx
+          .select({ tipo: impulsos.tipo })
+          .from(impulsos)
+          .where(eq(impulsos.id, pago.referenciaId))
+          .limit(1);
+        if (!impulso) throw new Error("Impulso não encontrado.");
+
+        const { inicio, fim } = periodoImpulso(impulso.tipo as TipoImpulso, hoje);
+        await tx
+          .update(impulsos)
+          .set({ status: "agendado", inicio, fim })
+          .where(and(eq(impulsos.id, pago.referenciaId), eq(impulsos.status, "aguardando_pagamento")));
+      }
+
+      // Verificação: só marca o pagamento como pago aqui. O selo em si é
+      // aplicado depois, em /admin/verificacoes, após a visita/chamada.
 
       await tx.insert(historico).values({
         donoId: pago.donoId,

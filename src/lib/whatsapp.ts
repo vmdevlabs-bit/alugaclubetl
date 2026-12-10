@@ -19,6 +19,14 @@ export function linkInteresseWhatsapp(params: {
   return `https://wa.me/55${params.whatsappDono}?text=${mensagem}`;
 }
 
+export function linkAgendarVerificacao(params: { whatsappDono: string; espacoNome: string }) {
+  const mensagem = encodeURIComponent(
+    `Olá! Aqui é do Aluga Clube. Recebemos o pagamento da verificação do espaço "${params.espacoNome}". ` +
+      `Vamos combinar a visita ou vídeo chamada?`,
+  );
+  return `https://wa.me/55${params.whatsappDono}?text=${mensagem}`;
+}
+
 export function linkRespostaInteresse(params: {
   telefoneInteressado: string;
   nomeInteressado: string;

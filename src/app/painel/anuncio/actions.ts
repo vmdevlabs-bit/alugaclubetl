@@ -12,11 +12,13 @@ import {
   removerFoto,
   salvarMeuEspaco,
 } from "@/db/queries/espacos";
+import { solicitarVerificacao } from "@/db/queries/pagamentos";
 // LIMITE_FOTOS não pode ser reexportado daqui: um módulo "use server" só pode
 // exportar funções async. O consumidor importa FOTOS_MAX direto de db/queries.
 import { getUsuarioAtual } from "@/lib/auth";
 import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { PRECO_VERIFICACAO } from "@/lib/verificacao";
 
 const BUCKET = "fotos";
 
@@ -73,6 +75,18 @@ export async function salvarEspaco(_prevState: unknown, formData: FormData) {
 
   revalidatePath("/painel/anuncio");
   return { sucesso: "Anúncio salvo." };
+}
+
+export async function solicitarVerificacaoAction() {
+  const usuario = await getUsuarioAtual();
+  if (!usuario) throw new Error("Sessão expirada");
+
+  const link = process.env.INFINITEPAY_LINK_VERIFICACAO;
+  if (!link) return { valor: PRECO_VERIFICACAO, link: null };
+
+  const pagamento = await solicitarVerificacao(usuario.id);
+  revalidatePath("/painel/anuncio");
+  return { valor: pagamento.valor, link };
 }
 
 export async function criarUploadAssinado(espacoId: string) {

@@ -17,7 +17,7 @@ export type EspacoCardDados = {
   bairro: string;
   capacidade: number;
   precoAPartir: string | null;
-  verificadoEm: string | null;
+  verificado: boolean;
   capa: string | null;
 };
 
@@ -40,7 +40,7 @@ export function EspacoCard({ espaco }: { espaco: EspacoCardDados }) {
       <div className="space-y-1 p-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-medium">{espaco.nome}</h3>
-          {espaco.verificadoEm && <Badge variant="secondary">Verificado</Badge>}
+          {espaco.verificado && <Badge variant="secondary">Verificado</Badge>}
         </div>
         <p className="text-sm text-muted-foreground">
           {TIPO_LABEL[espaco.tipo] ?? espaco.tipo} · {espaco.bairro} · até {espaco.capacidade} pessoas

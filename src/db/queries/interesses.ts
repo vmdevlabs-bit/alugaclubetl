@@ -74,10 +74,18 @@ export async function criarDenuncia(dados: NovaDenuncia) {
     await db.insert(denuncias).values(dados);
 
     if (dados.motivo === "golpe") {
+      // Só conta denúncias "aberta": uma arquivada pelo admin não deve voltar
+      // a pausar o anúncio quando uma denúncia nova chega depois.
       const [{ total }] = await db
         .select({ total: sql<number>`count(*)::int` })
         .from(denuncias)
-        .where(and(eq(denuncias.espacoId, espaco.id), eq(denuncias.motivo, "golpe")));
+        .where(
+          and(
+            eq(denuncias.espacoId, espaco.id),
+            eq(denuncias.motivo, "golpe"),
+            eq(denuncias.status, "aberta"),
+          ),
+        );
 
       // Duas denúncias de golpe pausam o anúncio até a análise do admin.
       if (total >= 2) {

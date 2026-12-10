@@ -5,6 +5,10 @@ import postgres from "postgres";
 import * as schema from "./schema";
 
 export type Db = ReturnType<typeof drizzle<typeof schema>>;
+// Pra helpers chamados tanto direto (withDb) quanto de dentro de uma
+// db.transaction() — ex.: um lookup reaproveitado numa transação maior.
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type DbOrTx = Db | Tx;
 
 // Workers não deixa reusar, numa requisição, um socket aberto em outra requisição,
 // então o client é criado a cada chamada (pooler do Supabase: sem prepared statements).

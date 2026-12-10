@@ -3,6 +3,16 @@ import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { type Db, withDb } from "@/db";
 import { assinaturas, espacos, fotos, impulsos, reservas } from "@/db/schema";
 
+// Hoje, no fuso de Três Lagoas (MS) — usado como semente do rodízio diário.
+const HOJE_CAMPO_GRANDE = sql`(now() at time zone 'America/Campo_Grande')::date`;
+
+// Mesma regra de src/lib/verificacao.ts#verificacaoValida — selo vale 12 meses,
+// nunca é "desligado" por escrita, só calculado na leitura.
+const verificadoValido = sql<boolean>`(
+  ${espacos.verificadoEm} is not null
+  and ${HOJE_CAMPO_GRANDE} < (${espacos.verificadoEm} + interval '12 months')::date
+)`;
+
 // Nunca inclua endereco, whatsapp, donoId ou motivoStatus aqui: isso vai para
 // props de client component e fica visível no HTML/payload RSC.
 const colunasPublicas = {
@@ -16,12 +26,9 @@ const colunasPublicas = {
   descricao: espacos.descricao,
   estrutura: espacos.estrutura,
   regras: espacos.regras,
-  verificadoEm: espacos.verificadoEm,
+  verificado: verificadoValido,
   atualizadoEm: espacos.atualizadoEm,
 };
-
-// Hoje, no fuso de Três Lagoas (MS) — usado como semente do rodízio diário.
-const HOJE_CAMPO_GRANDE = sql`(now() at time zone 'America/Campo_Grande')::date`;
 
 // Mesma regra de src/lib/planos.ts#temAcessoCompleto — qualquer mudança lá
 // precisa ser espelhada aqui (não dá para reusar a função em SQL puro).
@@ -80,6 +87,20 @@ export type FiltrosEspacos = {
   estrutura?: string[];
 };
 
+// "No máximo 3 por lista, em rodízio" vale pra qualquer lista, não só pro
+// carrossel da home — sem isso, muitos Completo/impulsionado ao mesmo tempo
+// tomam o topo da lista inteira em vez de revezar.
+async function idsEmRodizio(db: Db, limite = 3) {
+  const linhas = await db
+    .select({ id: espacos.id })
+    .from(espacos)
+    .leftJoin(assinaturas, eq(assinaturas.donoId, espacos.donoId))
+    .where(and(eq(espacos.status, "publicado"), ehDestaque))
+    .orderBy(sql`md5(${espacos.id}::text || ${HOJE_CAMPO_GRANDE}::text)`)
+    .limit(limite);
+  return linhas.map((l) => l.id);
+}
+
 export async function listarEspacosPublicados(filtros: FiltrosEspacos = {}) {
   return withDb(async (db) => {
     const condicoes = [eq(espacos.status, "publicado")];
@@ -89,12 +110,22 @@ export async function listarEspacosPublicados(filtros: FiltrosEspacos = {}) {
       condicoes.push(sql`${espacos.estrutura} @> array[${item}]::text[]`);
     }
 
+    const destaques = await idsEmRodizio(db);
+    // inArray, não `= any(${array})`: o template `sql` do Drizzle expande um
+    // array JS em vários parâmetros "(p1, p2, ...)", não num array do Postgres
+    // — `any()` com isso quebra pra 1 elemento (vira any('x') em vez de any(array['x'])).
+    const emRodizio = destaques.length > 0 ? inArray(espacos.id, destaques) : sql`false`;
+
     const linhas = await db
       .select(colunasPublicas)
       .from(espacos)
       .leftJoin(assinaturas, eq(assinaturas.donoId, espacos.donoId))
       .where(and(...condicoes))
-      .orderBy(...ORDEM_PUBLICA)
+      .orderBy(
+        sql`case when ${emRodizio} then 0 else 1 end`,
+        sql`md5(${espacos.id}::text || ${HOJE_CAMPO_GRANDE}::text)`,
+        desc(espacos.atualizadoEm),
+      )
       .limit(60);
 
     return comFotoCapa(db, linhas);

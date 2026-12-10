@@ -71,9 +71,21 @@ export async function salvarMeuEspaco(donoId: string, dados: DadosEspaco) {
       .limit(1);
 
     if (existente) {
+      // Edição enquanto em análise "limpa" o pedido de correção: sinaliza pro
+      // admin que o anúncio foi atualizado e está pronto pra ser revisto de novo.
+      const [atual] = await db
+        .select({ status: espacos.status })
+        .from(espacos)
+        .where(eq(espacos.id, existente.id))
+        .limit(1);
+
       const [atualizado] = await db
         .update(espacos)
-        .set({ ...dados, atualizadoEm: new Date() })
+        .set({
+          ...dados,
+          ...(atual?.status === "em_analise" ? { motivoStatus: null } : {}),
+          atualizadoEm: new Date(),
+        })
         .where(and(eq(espacos.id, existente.id), eq(espacos.donoId, donoId)))
         .returning();
       return atualizado;

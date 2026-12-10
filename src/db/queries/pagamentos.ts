@@ -1,8 +1,9 @@
 import { and, desc, eq } from "drizzle-orm";
 
 import { withDb } from "@/db";
-import { assinaturas, historico, pagamentos } from "@/db/schema";
+import { assinaturas, espacos, historico, pagamentos } from "@/db/schema";
 import { precoProximaCobranca } from "@/lib/planos";
+import { PRECO_VERIFICACAO } from "@/lib/verificacao";
 
 export async function getPlanoDoDono(donoId: string) {
   return withDb(async (db) => {
@@ -45,6 +46,27 @@ export async function solicitarAssinaturaCompleto(donoId: string) {
     const [pagamento] = await db
       .insert(pagamentos)
       .values({ donoId, tipo: "assinatura", valor })
+      .returning();
+    return pagamento;
+  });
+}
+
+export async function solicitarVerificacao(donoId: string) {
+  return withDb(async (db) => {
+    const [pendente] = await db
+      .select()
+      .from(pagamentos)
+      .where(and(eq(pagamentos.donoId, donoId), eq(pagamentos.tipo, "verificacao"), eq(pagamentos.pago, false)))
+      .orderBy(desc(pagamentos.criadoEm))
+      .limit(1);
+    if (pendente) return pendente;
+
+    const [espaco] = await db.select({ id: espacos.id }).from(espacos).where(eq(espacos.donoId, donoId)).limit(1);
+    if (!espaco) throw new Error("Você ainda não cadastrou um espaço.");
+
+    const [pagamento] = await db
+      .insert(pagamentos)
+      .values({ donoId, tipo: "verificacao", referenciaId: espaco.id, valor: PRECO_VERIFICACAO })
       .returning();
     return pagamento;
   });
