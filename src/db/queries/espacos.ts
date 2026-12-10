@@ -33,21 +33,6 @@ export async function getAssinaturaDoDono(donoId: string) {
   });
 }
 
-export async function getMeuEspaco(donoId: string) {
-  return withDb(async (db) => {
-    const [espaco] = await db.select().from(espacos).where(eq(espacos.donoId, donoId)).limit(1);
-    if (!espaco) return null;
-
-    const fotosDoEspaco = await db
-      .select()
-      .from(fotos)
-      .where(eq(fotos.espacoId, espaco.id))
-      .orderBy(asc(fotos.ordem));
-
-    return { ...espaco, fotos: fotosDoEspaco };
-  });
-}
-
 export type DadosEspaco = {
   nome: string;
   tipo: (typeof espacos.$inferInsert)["tipo"];
@@ -62,22 +47,6 @@ export type DadosEspaco = {
   declarouAutorizacao: boolean;
 };
 
-export async function salvarMeuEspaco(donoId: string, dados: DadosEspaco) {
-  return withDb(async (db) => {
-    const [existente] = await db
-      .select({ id: espacos.id })
-      .from(espacos)
-      .where(eq(espacos.donoId, donoId))
-      .limit(1);
-
-    if (existente) return atualizarEspacoComDb(db, donoId, existente.id, dados);
-    return criarEspacoComDb(db, donoId, dados);
-  });
-}
-
-// Pra uso de /admin/meus-espacos: aqui 1 dono pode ter vários espaços, então
-// precisa do espacoId explícito em vez do "o único espaço desse dono" que
-// salvarMeuEspaco assume.
 export async function criarEspaco(donoId: string, dados: DadosEspaco) {
   return withDb((db) => criarEspacoComDb(db, donoId, dados));
 }
@@ -165,12 +134,15 @@ export async function getEspacoDoDonoPorId(donoId: string, espacoId: string) {
 
 // Coordenada vem do GPS do navegador de quem está no espaço (dono), não de
 // geocodificação do endereço — é bem mais precisa pra zona rural/rodovia.
-export async function salvarLocalizacao(donoId: string, latitude: number, longitude: number) {
+// espacoId é obrigatório: um UPDATE só por donoId, sem limit (Postgres não
+// suporta LIMIT em UPDATE), sobrescreveria a localização de TODOS os espaços
+// desse dono de uma vez quando ele tiver mais de um.
+export async function salvarLocalizacao(donoId: string, espacoId: string, latitude: number, longitude: number) {
   return withDb(async (db) => {
     const [atualizado] = await db
       .update(espacos)
       .set({ latitude, longitude, atualizadoEm: new Date() })
-      .where(eq(espacos.donoId, donoId))
+      .where(and(eq(espacos.id, espacoId), eq(espacos.donoId, donoId)))
       .returning({ id: espacos.id });
     if (!atualizado) throw new Error("Espaço não encontrado.");
     return atualizado;

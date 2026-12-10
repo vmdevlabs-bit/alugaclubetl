@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { withDb } from "@/db";
 import { assinaturas, authUsers, espacos, historico, pagamentos, perfis } from "@/db/schema";
 import { hojeCampoGrande, maiorData, somarMeses } from "@/lib/datas";
-import { temAcessoCompleto } from "@/lib/planos";
+import { planoEfetivo } from "@/lib/planos";
 
 export async function getResumoClientes() {
   return withDb(async (db) => {
@@ -55,12 +55,12 @@ export async function getResumoFinanceiro() {
       .select({ plano: assinaturas.plano, status: assinaturas.status, proximaCobranca: assinaturas.proximaCobranca })
       .from(assinaturas);
 
-    const assinaturasAtivas = todasAssinaturas.filter((a) => temAcessoCompleto(a, hoje)).length;
+    const assinaturasAtivas = todasAssinaturas.filter((a) => planoEfetivo(a, hoje) !== "basico").length;
     // "Inadimplente" independe do acesso já ter caído pro Básico: é qualquer
-    // assinatura Completo/ativa com cobrança vencida (inclui quem ainda está
+    // assinatura Plus/Pro ativa com cobrança vencida (inclui quem ainda está
     // na carência dos 7 dias).
     const inadimplentes = todasAssinaturas.filter(
-      (a) => a.plano === "completo" && a.status === "ativa" && !!a.proximaCobranca && hoje > a.proximaCobranca,
+      (a) => a.plano !== "basico" && a.status === "ativa" && !!a.proximaCobranca && hoje > a.proximaCobranca,
     ).length;
 
     const [pagamentosMes] = await db
@@ -114,6 +114,8 @@ export async function confirmarPagamento(pagamentoId: string, hoje: string) {
       if (!pago) throw new Error("Pagamento não encontrado ou já confirmado.");
 
       if (pago.tipo === "assinatura") {
+        const planoSolicitado = pago.plano ?? "basico";
+
         const [assinatura] = await tx
           .select()
           .from(assinaturas)
@@ -128,7 +130,7 @@ export async function confirmarPagamento(pagamentoId: string, hoje: string) {
         await tx
           .update(assinaturas)
           .set({
-            plano: "completo",
+            plano: planoSolicitado,
             status: "ativa",
             cobrancasPagas: sql`${assinaturas.cobrancasPagas} + 1`,
             proximaCobranca: somarMeses(baseProximaCobranca, 1),
@@ -136,11 +138,11 @@ export async function confirmarPagamento(pagamentoId: string, hoje: string) {
           })
           .where(eq(assinaturas.donoId, pago.donoId));
 
-        if (planoAnterior !== "completo") {
+        if (planoAnterior !== planoSolicitado) {
           await tx.insert(historico).values({
             donoId: pago.donoId,
             evento: "plano_alterado",
-            dados: { para: "completo" },
+            dados: { para: planoSolicitado },
           });
         }
       }

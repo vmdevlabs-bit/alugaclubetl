@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 
 import { type Db, withDb } from "@/db";
-import { assinaturas, espacos, fotos, reservas } from "@/db/schema";
+import { assinaturas, espacos, fotos, itensInventario, reservas } from "@/db/schema";
 
 // Hoje, no fuso de Três Lagoas (MS) — usado como semente do rodízio diário.
 const HOJE_CAMPO_GRANDE = sql`(now() at time zone 'America/Campo_Grande')::date`;
@@ -30,12 +30,12 @@ const colunasPublicas = {
   atualizadoEm: espacos.atualizadoEm,
 };
 
-// Mesma regra de src/lib/planos.ts#temAcessoCompleto — qualquer mudança lá
+// Mesma regra de src/lib/planos.ts#temAgendamento — qualquer mudança lá
 // precisa ser espelhada aqui (não dá para reusar a função em SQL puro).
-// Destaque é só o plano Completo: o site não publica post/story por espaço,
+// Destaque vale a partir do Plus: o site não publica post/story por espaço,
 // é o próprio hub de divulgação (ver /espaco/[slug]).
 const ehDestaque = sql<boolean>`(
-  ${assinaturas.plano} = 'completo'
+  ${assinaturas.plano} in ('plus', 'pro')
   and (
     (
       ${assinaturas.status} = 'ativa'
@@ -185,7 +185,13 @@ export async function getEspacoPublicadoPorSlug(slug: string) {
       .where(eq(fotos.espacoId, espaco.id))
       .orderBy(fotos.ordem);
 
-    return { ...espaco, fotos: fotosDoEspaco };
+    const itensDoEspaco = await db
+      .select({ id: itensInventario.id, nome: itensInventario.nome, quantidade: itensInventario.quantidade })
+      .from(itensInventario)
+      .where(eq(itensInventario.espacoId, espaco.id))
+      .orderBy(itensInventario.ordem);
+
+    return { ...espaco, fotos: fotosDoEspaco, itensInventario: itensDoEspaco };
   });
 }
 

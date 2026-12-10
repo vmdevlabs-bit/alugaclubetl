@@ -14,10 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { getMeuEspaco } from "@/db/queries/espacos";
+import type { getEspacoDoDonoPorId } from "@/db/queries/espacos";
 import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
-
-import { salvarEspaco } from "./actions";
 
 const TIPOS = [
   { value: "chacara", label: "Chácara" },
@@ -26,7 +24,7 @@ const TIPOS = [
   { value: "salao", label: "Salão com piscina" },
 ];
 
-type EspacoPrefill = Awaited<ReturnType<typeof getMeuEspaco>>;
+type EspacoPrefill = Awaited<ReturnType<typeof getEspacoDoDonoPorId>>;
 type AcaoSalvar = (
   prevState: unknown,
   formData: FormData,
@@ -34,10 +32,10 @@ type AcaoSalvar = (
 
 export function EspacoForm({
   espaco,
-  action = salvarEspaco,
+  action,
 }: {
   espaco: EspacoPrefill;
-  action?: AcaoSalvar;
+  action: AcaoSalvar;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
 

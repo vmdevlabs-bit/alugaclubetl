@@ -39,7 +39,7 @@ export const statusReserva = pgEnum("status_reserva", [
   "cancelada",
   "bloqueada",
 ]);
-export const plano = pgEnum("plano", ["basico", "completo"]);
+export const plano = pgEnum("plano", ["basico", "plus", "pro"]);
 export const statusAssinatura = pgEnum("status_assinatura", ["ativa", "atrasada", "cancelada"]);
 export const tipoImpulso = pgEnum("tipo_impulso", [
   "semana",
@@ -115,6 +115,20 @@ export const fotos = pgTable(
     caminho: text("caminho").notNull(),
     ordem: integer("ordem").notNull().default(0),
   },
+).enableRLS();
+
+export const itensInventario = pgTable(
+  "itens_inventario",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    espacoId: uuid("espaco_id")
+      .notNull()
+      .references(() => espacos.id, { onDelete: "cascade" }),
+    nome: text("nome").notNull(),
+    quantidade: integer("quantidade").notNull().default(1),
+    ordem: integer("ordem").notNull().default(0),
+  },
+  (table) => [check("itens_inventario_quantidade_check", sql`${table.quantidade} > 0`)],
 ).enableRLS();
 
 export const interesses = pgTable(
@@ -197,6 +211,10 @@ export const pagamentos = pgTable(
     tipo: tipoPagamento("tipo").notNull(),
     // impulso ou espaço, quando houver
     referenciaId: uuid("referencia_id"),
+    // Só quando tipo = 'assinatura': qual plano foi solicitado (o admin usa
+    // isso em confirmarPagamento pra saber qual plano aplicar, já que o valor
+    // sozinho é ambíguo — Básico e Plus promocional custam o mesmo).
+    plano: plano("plano"),
     valor: numeric("valor", { precision: 10, scale: 2 }).notNull(),
     pago: boolean("pago").notNull().default(false),
     refInfinitepay: text("ref_infinitepay"),

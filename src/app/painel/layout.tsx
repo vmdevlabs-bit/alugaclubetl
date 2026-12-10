@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { getUsuarioAtual } from "@/lib/auth";
 
 const LINKS_PAINEL = [
-  { href: "/painel/anuncio", rotulo: "Meu anúncio" },
+  { href: "/painel/espacos", rotulo: "Meus espaços" },
   { href: "/painel/interesses", rotulo: "Interesses" },
   { href: "/painel/agenda", rotulo: "Agenda" },
   { href: "/painel/reservas", rotulo: "Reservas" },

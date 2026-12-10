@@ -30,6 +30,7 @@ export type EspacoDetalheDados = {
   statusAssinatura?: string | null;
   proximaCobranca?: string | null;
   fotos: { id: string; caminho: string }[];
+  itensInventario?: { id: string; nome: string; quantidade: number }[];
 };
 
 // Usado pela página pública do espaço e pela Prévia do dono no painel —
@@ -79,6 +80,15 @@ export function EspacoDetalhe({
         <div>
           <h2 className="font-medium">Regras do espaço</h2>
           <p className="text-muted-foreground">{espaco.regras}</p>
+        </div>
+      )}
+
+      {espaco.itensInventario && espaco.itensInventario.length > 0 && (
+        <div>
+          <h2 className="font-medium">O que tem no espaço</h2>
+          <p className="text-muted-foreground">
+            {espaco.itensInventario.map((item) => `${item.nome} (${item.quantidade})`).join(", ")}
+          </p>
         </div>
       )}
 

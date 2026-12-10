@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 import { salvarLocalizacaoAction } from "./actions";
 
-export function LocalizacaoAcoes({ temLocalizacao }: { temLocalizacao: boolean }) {
+export function LocalizacaoAcoes({ espacoId, temLocalizacao }: { espacoId: string; temLocalizacao: boolean }) {
   const [pending, startTransition] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState(false);
@@ -24,7 +24,7 @@ export function LocalizacaoAcoes({ temLocalizacao }: { temLocalizacao: boolean }
       (posicao) => {
         startTransition(async () => {
           try {
-            await salvarLocalizacaoAction(posicao.coords.latitude, posicao.coords.longitude);
+            await salvarLocalizacaoAction(espacoId, posicao.coords.latitude, posicao.coords.longitude);
             setSucesso(true);
           } catch (e) {
             setErro(e instanceof Error ? e.message : "Não foi possível salvar a localização.");

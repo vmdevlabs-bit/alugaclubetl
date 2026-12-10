@@ -4,45 +4,19 @@ import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
 
-import {
-  FOTOS_MAX,
-  adicionarFoto,
-  contarFotos,
-  removerFoto,
-  salvarLocalizacao,
-  salvarMeuEspaco,
-} from "@/db/queries/espacos";
+import { FOTOS_MAX, adicionarFoto, contarFotos, removerFoto, salvarLocalizacao } from "@/db/queries/espacos";
+import { adicionarItemInventario, removerItemInventario } from "@/db/queries/inventario";
 import { solicitarVerificacao } from "@/db/queries/pagamentos";
 // LIMITE_FOTOS não pode ser reexportado daqui: um módulo "use server" só pode
 // exportar funções async. O consumidor importa FOTOS_MAX direto de db/queries.
 import { getUsuarioAtual } from "@/lib/auth";
 import { gerarPixParaCobranca } from "@/lib/pix";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { espacoSchema } from "@/lib/validacao-espaco";
 import { PRECO_VERIFICACAO } from "@/lib/verificacao";
 
 const BUCKET = "fotos";
 
-export async function salvarEspaco(_prevState: unknown, formData: FormData) {
-  const usuario = await getUsuarioAtual();
-  if (!usuario) return { erro: "Sessão expirada, faça login novamente." };
-
-  const parsed = espacoSchema.safeParse({
-    ...Object.fromEntries(formData),
-    estrutura: formData.getAll("estrutura"),
-  });
-  if (!parsed.success) {
-    return { erro: parsed.error.issues[0].message };
-  }
-
-  const { declarouAutorizacao, ...dados } = parsed.data;
-  await salvarMeuEspaco(usuario.id, { ...dados, declarouAutorizacao: declarouAutorizacao === "on" });
-
-  revalidatePath("/painel/anuncio");
-  return { sucesso: "Anúncio salvo." };
-}
-
-export async function salvarLocalizacaoAction(latitude: number, longitude: number) {
+export async function salvarLocalizacaoAction(espacoId: string, latitude: number, longitude: number) {
   const usuario = await getUsuarioAtual();
   if (!usuario) throw new Error("Sessão expirada");
   if (
@@ -54,8 +28,8 @@ export async function salvarLocalizacaoAction(latitude: number, longitude: numbe
     throw new Error("Localização inválida.");
   }
 
-  await salvarLocalizacao(usuario.id, latitude, longitude);
-  revalidatePath("/painel/anuncio");
+  await salvarLocalizacao(usuario.id, espacoId, latitude, longitude);
+  revalidatePath("/painel/espacos");
 }
 
 export async function solicitarVerificacaoAction() {
@@ -67,8 +41,28 @@ export async function solicitarVerificacaoAction() {
   if (!link && !pix) return { valor: PRECO_VERIFICACAO, link: null, pix: null };
 
   const pagamento = await solicitarVerificacao(usuario.id);
-  revalidatePath("/painel/anuncio");
+  revalidatePath("/painel/espacos");
   return { valor: pagamento.valor, link: link ?? null, pix };
+}
+
+export async function adicionarItemInventarioAction(espacoId: string, nome: string, quantidade: number) {
+  const usuario = await getUsuarioAtual();
+  if (!usuario) throw new Error("Sessão expirada");
+  if (!nome.trim()) throw new Error("Informe o nome do item.");
+  if (!Number.isInteger(quantidade) || quantidade < 1) throw new Error("Quantidade inválida.");
+
+  await adicionarItemInventario(usuario.id, espacoId, nome.trim(), quantidade);
+  revalidatePath("/painel/espacos");
+  revalidatePath("/admin/meus-espacos");
+}
+
+export async function removerItemInventarioAction(espacoId: string, itemId: string) {
+  const usuario = await getUsuarioAtual();
+  if (!usuario) throw new Error("Sessão expirada");
+
+  await removerItemInventario(usuario.id, espacoId, itemId);
+  revalidatePath("/painel/espacos");
+  revalidatePath("/admin/meus-espacos");
 }
 
 export async function criarUploadAssinado(espacoId: string) {
@@ -93,7 +87,7 @@ export async function confirmarFoto(espacoId: string, caminho: string) {
   if (!usuario) throw new Error("Sessão expirada");
 
   await adicionarFoto(usuario.id, espacoId, caminho);
-  revalidatePath("/painel/anuncio");
+  revalidatePath("/painel/espacos");
 }
 
 export async function excluirFoto(espacoId: string, fotoId: string) {
@@ -105,5 +99,5 @@ export async function excluirFoto(espacoId: string, fotoId: string) {
     const admin = createAdminClient();
     await admin.storage.from(BUCKET).remove([removida.caminho]);
   }
-  revalidatePath("/painel/anuncio");
+  revalidatePath("/painel/espacos");
 }

@@ -23,7 +23,7 @@ export async function getPlanoDoDono(donoId: string) {
   });
 }
 
-export async function solicitarAssinaturaCompleto(donoId: string) {
+export async function solicitarAssinatura(donoId: string, planoDesejado: "basico" | "plus" | "pro") {
   return withDb(async (db) => {
     const [pendente] = await db
       .select()
@@ -33,7 +33,9 @@ export async function solicitarAssinaturaCompleto(donoId: string) {
       )
       .orderBy(desc(pagamentos.criadoEm))
       .limit(1);
-    if (pendente) return pendente;
+    if (pendente && pendente.plano === planoDesejado) return pendente;
+    // Pagamento pendente de outro plano (mudou de ideia): descarta e abre um novo.
+    if (pendente) await db.delete(pagamentos).where(eq(pagamentos.id, pendente.id));
 
     const [assinatura] = await db
       .select({ cobrancasPagas: assinaturas.cobrancasPagas })
@@ -41,11 +43,11 @@ export async function solicitarAssinaturaCompleto(donoId: string) {
       .where(eq(assinaturas.donoId, donoId))
       .limit(1);
 
-    const valor = precoProximaCobranca(assinatura?.cobrancasPagas ?? 0);
+    const valor = precoProximaCobranca(planoDesejado, assinatura?.cobrancasPagas ?? 0);
 
     const [pagamento] = await db
       .insert(pagamentos)
-      .values({ donoId, tipo: "assinatura", valor })
+      .values({ donoId, tipo: "assinatura", plano: planoDesejado, valor })
       .returning();
     return pagamento;
   });

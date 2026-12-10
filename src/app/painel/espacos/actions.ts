@@ -1,0 +1,49 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { atualizarEspaco, criarEspaco, getAssinaturaDoDono, listarEspacosDoDono } from "@/db/queries/espacos";
+import { getUsuarioAtual } from "@/lib/auth";
+import { hojeCampoGrande } from "@/lib/datas";
+import { limitePublicacoes } from "@/lib/planos";
+import { espacoSchema } from "@/lib/validacao-espaco";
+
+export async function salvarEspacoDonoAction(_prevState: unknown, formData: FormData) {
+  const usuario = await getUsuarioAtual();
+  if (!usuario) return { erro: "Sessão expirada, faça login novamente." };
+
+  const parsed = espacoSchema.safeParse({
+    ...Object.fromEntries(formData),
+    estrutura: formData.getAll("estrutura"),
+  });
+  if (!parsed.success) {
+    return { erro: parsed.error.issues[0].message };
+  }
+
+  const { declarouAutorizacao, ...dados } = parsed.data;
+  const dadosEspaco = { ...dados, declarouAutorizacao: declarouAutorizacao === "on" };
+  const espacoId = formData.get("espacoId");
+
+  if (typeof espacoId === "string" && espacoId) {
+    await atualizarEspaco(usuario.id, espacoId, dadosEspaco);
+    revalidatePath(`/painel/espacos/${espacoId}`);
+    revalidatePath("/painel/espacos");
+    return { sucesso: "Anúncio salvo." };
+  }
+
+  const [assinatura, existentes] = await Promise.all([
+    getAssinaturaDoDono(usuario.id),
+    listarEspacosDoDono(usuario.id),
+  ]);
+  const limite = limitePublicacoes(assinatura, hojeCampoGrande());
+  if (existentes.length >= limite) {
+    return {
+      erro: `Seu plano permite até ${limite} publicação(ões). Faça upgrade em "Meu plano" pra cadastrar mais espaços.`,
+    };
+  }
+
+  const criado = await criarEspaco(usuario.id, dadosEspaco);
+  revalidatePath("/painel/espacos");
+  redirect(`/painel/espacos/${criado.id}`);
+}

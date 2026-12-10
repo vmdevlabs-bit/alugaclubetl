@@ -5,12 +5,14 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { PixPagamento } from "@/components/pix-pagamento";
 
-import { assinarCompleto, cancelarPlano } from "./actions";
+import { assinarPlano, cancelarPlano } from "./actions";
 
 export function PlanoAcoes({
+  planoEscolhido,
   textoAssinar,
   mostrarCancelar,
 }: {
+  planoEscolhido: "basico" | "plus" | "pro";
   textoAssinar: string;
   mostrarCancelar: boolean;
 }) {
@@ -24,7 +26,7 @@ export function PlanoAcoes({
     setErro(null);
     startTransition(async () => {
       try {
-        const r = await assinarCompleto();
+        const r = await assinarPlano(planoEscolhido);
         setResultado(r);
       } catch (e) {
         setErro(e instanceof Error ? e.message : "Não foi possível gerar o link de pagamento.");
@@ -65,7 +67,7 @@ export function PlanoAcoes({
           variant="destructive"
           disabled={pending}
           onClick={() => {
-            if (!confirm("Cancelar a assinatura do Completo? Você mantém o acesso até o fim do período já pago.")) {
+            if (!confirm("Cancelar a assinatura? Você mantém o acesso até o fim do período já pago.")) {
               return;
             }
             startTransition(() => cancelarPlano());
