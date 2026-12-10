@@ -1,15 +1,7 @@
+import { Cartao } from "@/app/admin/cartao";
 import { getResumoFinanceiro, listarPagamentosPendentes } from "@/db/queries/admin";
 
 import { PagamentosLista } from "./pagamentos-lista";
-
-function Cartao({ label, valor }: { label: string; valor: string }) {
-  return (
-    <div className="rounded-lg border p-3">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-lg font-semibold">{valor}</p>
-    </div>
-  );
-}
 
 export default async function FinanceiroPage() {
   const [pagamentos, resumo] = await Promise.all([listarPagamentosPendentes(), getResumoFinanceiro()]);

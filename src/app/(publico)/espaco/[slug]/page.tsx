@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
 
-import { getEspacoPublicadoPorSlug, listarDatasOcupadasPublico } from "@/db/queries/publico";
+import {
+  getEspacoPublicadoPorSlug,
+  listarDatasOcupadasPublico,
+  registrarVisualizacaoPublico,
+} from "@/db/queries/publico";
 import { hojeCampoGrande } from "@/lib/datas";
 import { temAcessoCompleto } from "@/lib/planos";
 
@@ -12,6 +16,12 @@ export default async function EspacoPage({ params }: { params: Promise<{ slug: s
   const { slug } = await params;
   const espaco = await getEspacoPublicadoPorSlug(slug);
   if (!espaco) notFound();
+
+  try {
+    await registrarVisualizacaoPublico(espaco.id);
+  } catch {
+    // contador de visualizações é só pro dashboard do admin, nunca derruba a página
+  }
 
   const temAcesso = temAcessoCompleto(
     { plano: espaco.plano, status: espaco.statusAssinatura, proximaCobranca: espaco.proximaCobranca },

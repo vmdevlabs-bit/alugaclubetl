@@ -97,6 +97,7 @@ export const espacos = pgTable(
     motivoStatus: text("motivo_status"),
     verificadoEm: date("verificado_em"),
     declarouAutorizacao: boolean("declarou_autorizacao").notNull().default(false),
+    visualizacoes: integer("visualizacoes").notNull().default(0),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
   },

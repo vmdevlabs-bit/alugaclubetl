@@ -1,9 +1,50 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 
 import { withDb } from "@/db";
 import { assinaturas, authUsers, espacos, historico, pagamentos, perfis } from "@/db/schema";
 import { hojeCampoGrande, maiorData, somarMeses } from "@/lib/datas";
 import { temAcessoCompleto } from "@/lib/planos";
+
+export async function getResumoClientes() {
+  return withDb(async (db) => {
+    const [{ total: totalDonos }] = await db
+      .select({ total: sql<number>`count(*)` })
+      .from(perfis)
+      .where(eq(perfis.papel, "dono"));
+
+    const [{ total: novosUltimos30Dias }] = await db
+      .select({ total: sql<number>`count(*)` })
+      .from(perfis)
+      .where(and(eq(perfis.papel, "dono"), gte(perfis.criadoEm, sql`now() - interval '30 days'`)));
+
+    const porStatusLinhas = await db
+      .select({ status: espacos.status, total: sql<number>`count(*)` })
+      .from(espacos)
+      .groupBy(espacos.status);
+
+    const porStatus = { em_analise: 0, publicado: 0, pausado: 0, removido: 0 };
+    for (const linha of porStatusLinhas) porStatus[linha.status] = Number(linha.total);
+
+    return { totalDonos: Number(totalDonos), novosUltimos30Dias: Number(novosUltimos30Dias), porStatus };
+  });
+}
+
+export async function listarMaisVisitados(limite = 10) {
+  return withDb(async (db) => {
+    return db
+      .select({
+        id: espacos.id,
+        nome: espacos.nome,
+        bairro: espacos.bairro,
+        status: espacos.status,
+        visualizacoes: espacos.visualizacoes,
+      })
+      .from(espacos)
+      .where(gte(espacos.visualizacoes, 1))
+      .orderBy(desc(espacos.visualizacoes))
+      .limit(limite);
+  });
+}
 
 export async function getResumoFinanceiro() {
   return withDb(async (db) => {

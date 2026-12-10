@@ -212,6 +212,16 @@ export async function listarDatasOcupadasPublico(espacoId: string) {
   });
 }
 
+// Best-effort: nunca deve derrubar a página de detalhe se o contador falhar.
+export async function registrarVisualizacaoPublico(espacoId: string) {
+  return withDb(async (db) => {
+    await db
+      .update(espacos)
+      .set({ visualizacoes: sql`${espacos.visualizacoes} + 1` })
+      .where(eq(espacos.id, espacoId));
+  });
+}
+
 // Só para uso dentro de server actions (ex.: montar o link do wa.me) — nunca
 // repassar para props de client component.
 export async function getWhatsappDoEspacoPublicado(espacoId: string) {
