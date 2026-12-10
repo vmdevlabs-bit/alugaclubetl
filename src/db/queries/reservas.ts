@@ -64,10 +64,18 @@ export async function listarInteressesDoDono(donoId: string, espacoId: string) {
   return withDb(async (db) => {
     if (!(await verificarEspacoDoDono(db, donoId, espacoId))) return [];
 
+    // Interesse já transformado em reserva some da lista — sem isso o card
+    // de "Transformar em reserva" ficava clicável de novo, gerando reservas
+    // duplicadas pro mesmo interesse.
     return db
       .select()
       .from(interesses)
-      .where(eq(interesses.espacoId, espacoId))
+      .where(
+        and(
+          eq(interesses.espacoId, espacoId),
+          sql`not exists (select 1 from ${reservas} where ${reservas.interesseId} = ${interesses.id})`,
+        ),
+      )
       .orderBy(sql`${interesses.criadoEm} desc`);
   });
 }
@@ -170,6 +178,15 @@ export async function transformarEmReserva(donoId: string, interesseId: string) 
       .limit(1);
     if (!linha || linha.espacoDonoId !== donoId) throw new Error("Interesse não encontrado.");
     const interesse = linha.interesse;
+
+    // Idempotente: duplo-clique ou corrida não pode gerar duas reservas pro
+    // mesmo interesse — devolve a que já existe em vez de inserir de novo.
+    const [existente] = await db
+      .select()
+      .from(reservas)
+      .where(eq(reservas.interesseId, interesseId))
+      .limit(1);
+    if (existente) return existente;
 
     const assinatura = await getAssinaturaDoDono(db, donoId);
     if (!podeEditarAgenda(assinatura)) throw new SemPlanoCompletoError();
