@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,12 @@ export function PlanoAcoes({
   if (resultado) {
     return (
       <div className="space-y-3 rounded-lg border p-4">
+        {(resultado.pix || resultado.link) && (
+          <p className="flex items-center gap-2 font-medium text-primary">
+            <CheckCircle2 className="h-4 w-4" />
+            Pix gerado
+          </p>
+        )}
         <p>Valor da assinatura: R$ {resultado.valor}</p>
         {resultado.pix && <PixPagamento codigo={resultado.pix} />}
         {resultado.link && (
@@ -52,9 +58,12 @@ export function PlanoAcoes({
             Pagamento indisponível no momento, fale com o suporte.
           </p>
         )}
-        <p className="text-xs text-muted-foreground">
-          Depois de pagar, a confirmação é manual e pode levar um tempo.
-        </p>
+        {(resultado.pix || resultado.link) && (
+          <p className="text-xs text-muted-foreground">
+            Depois de pagar, nossa equipe confirma manualmente — pode levar algumas horas. Assim que
+            confirmar, seu plano já aparece ativo aqui no painel.
+          </p>
+        )}
       </div>
     );
   }
