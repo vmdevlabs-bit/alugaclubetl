@@ -1,8 +1,8 @@
-import { Menu } from "lucide-react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 
 import { sair } from "@/app/(auth)/actions";
+import { MobileNavMenu } from "@/components/mobile-nav-menu";
 import { NavLinks } from "@/components/nav-links";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -36,25 +36,7 @@ export default async function PainelLayout({ children }: { children: React.React
               Sair
             </Button>
           </form>
-          <details className="relative sm:hidden">
-            <summary
-              className="flex h-9 w-9 list-none items-center justify-center rounded-md hover:bg-accent [&::-webkit-details-marker]:hidden"
-              aria-label="Abrir menu"
-            >
-              <Menu className="h-5 w-5" />
-            </summary>
-            <nav className="absolute top-full right-0 mt-2 flex w-44 flex-col gap-1 rounded-md border bg-popover p-2 text-sm font-medium shadow-md">
-              {LINKS_PAINEL.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="rounded px-2 py-1.5 font-bold text-popover-foreground hover:bg-accent"
-                >
-                  {link.rotulo}
-                </Link>
-              ))}
-            </nav>
-          </details>
+          <MobileNavMenu links={LINKS_PAINEL} />
         </div>
       </header>
       <main className="mx-auto max-w-4xl p-6">{children}</main>
