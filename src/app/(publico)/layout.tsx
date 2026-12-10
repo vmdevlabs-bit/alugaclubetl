@@ -45,8 +45,15 @@ export default function PublicoLayout({ children }: { children: React.ReactNode 
             </Link>
           </div>
         </div>
-        <div className="border-t border-border/70 px-6 py-4 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} VM Dev Labs
+        <div className="flex justify-center border-t border-border/70 px-6 py-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logos/vmdevlabs-rodape-clara.svg" alt="Desenvolvido por VM Dev Labs" className="h-5 w-auto dark:hidden" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logos/vmdevlabs-rodape-escura.svg"
+            alt="Desenvolvido por VM Dev Labs"
+            className="hidden h-5 w-auto dark:block"
+          />
         </div>
       </footer>
     </div>
