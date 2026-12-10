@@ -2,6 +2,9 @@ import { diaDaSemana, somarDias } from "@/lib/datas";
 
 export type TipoImpulso = "semana" | "fim_de_semana" | "datas_especiais" | "patrocinado";
 
+// Não é cobrado do dono — é um diferencial do Aluga Clube (divulgação nas
+// redes sociais da plataforma). O valor aqui é só pra mostrar no card do
+// plano quanto isso valeria se fosse um produto pago.
 export const PRECOS_IMPULSO: Record<TipoImpulso, string> = {
   semana: "9.99",
   fim_de_semana: "14.90",
@@ -16,21 +19,9 @@ export const NOMES_IMPULSO: Record<TipoImpulso, string> = {
   patrocinado: "Post patrocinado",
 };
 
-export const MAX_PUBLICACOES_PAGAS_POR_DIA = 2;
-
-function envLinkImpulso(tipo: TipoImpulso): string | undefined {
-  const chaves: Record<TipoImpulso, string | undefined> = {
-    semana: process.env.INFINITEPAY_LINK_IMPULSO_SEMANA,
-    fim_de_semana: process.env.INFINITEPAY_LINK_IMPULSO_FIM_DE_SEMANA,
-    datas_especiais: process.env.INFINITEPAY_LINK_IMPULSO_DATAS_ESPECIAIS,
-    patrocinado: process.env.INFINITEPAY_LINK_IMPULSO_PATROCINADO,
-  };
-  return chaves[tipo];
-}
-
-export function linkPagamentoImpulso(tipo: TipoImpulso): string | undefined {
-  return envLinkImpulso(tipo);
-}
+// Teto de publicações por dia: limite de capacidade do admin pra postar nas
+// redes sociais, não tem relação com cobrança.
+export const MAX_PUBLICACOES_POR_DIA = 2;
 
 // Início/fim calculados a partir de `base` (geralmente hoje, ou hoje quando a
 // publicação atrasa — ver admin/impulsos). "semana" e "patrocinado" são 7 dias

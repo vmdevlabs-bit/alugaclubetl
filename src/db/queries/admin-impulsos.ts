@@ -3,7 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { type DbOrTx, withDb } from "@/db";
 import { espacos, historico, impulsos, perfis } from "@/db/schema";
 import { hojeCampoGrande } from "@/lib/datas";
-import { MAX_PUBLICACOES_PAGAS_POR_DIA, periodoImpulso, type TipoImpulso } from "@/lib/impulsos";
+import { MAX_PUBLICACOES_POR_DIA, periodoImpulso, type TipoImpulso } from "@/lib/impulsos";
 
 export async function listarFilaImpulsos() {
   return withDb(async (db) => {
@@ -13,7 +13,6 @@ export async function listarFilaImpulsos() {
         tipo: impulsos.tipo,
         inicio: impulsos.inicio,
         fim: impulsos.fim,
-        gratisDoPlano: impulsos.gratisDoPlano,
         espacoNome: espacos.nome,
         donoNome: perfis.nome,
       })
@@ -25,7 +24,9 @@ export async function listarFilaImpulsos() {
   });
 }
 
-async function publicacoesPagasHoje(db: DbOrTx) {
+// Quantas publicações já saíram hoje — teto é capacidade do admin de postar
+// nas redes, não depende de cobrança (impulso não é mais pago).
+async function publicacoesHoje(db: DbOrTx) {
   const hoje = hojeCampoGrande();
   const [{ total }] = await db
     .select({ total: sql<number>`count(*)::int` })
@@ -33,7 +34,6 @@ async function publicacoesPagasHoje(db: DbOrTx) {
     .where(
       and(
         eq(historico.evento, "impulso_publicado"),
-        sql`${historico.dados} ->> 'gratis' = 'false'`,
         sql`(${historico.criadoEm} at time zone 'America/Campo_Grande')::date = ${hoje}::date`,
       ),
     );
@@ -49,7 +49,6 @@ export async function marcarImpulsoPublicado(impulsoId: string) {
           tipo: impulsos.tipo,
           inicio: impulsos.inicio,
           status: impulsos.status,
-          gratisDoPlano: impulsos.gratisDoPlano,
           espacoId: impulsos.espacoId,
         })
         .from(impulsos)
@@ -59,8 +58,8 @@ export async function marcarImpulsoPublicado(impulsoId: string) {
         throw new Error("Impulso não encontrado ou já publicado.");
       }
 
-      if (!impulso.gratisDoPlano && (await publicacoesPagasHoje(tx)) >= MAX_PUBLICACOES_PAGAS_POR_DIA) {
-        throw new Error(`Limite de ${MAX_PUBLICACOES_PAGAS_POR_DIA} publicações pagas por dia atingido.`);
+      if ((await publicacoesHoje(tx)) >= MAX_PUBLICACOES_POR_DIA) {
+        throw new Error(`Limite de ${MAX_PUBLICACOES_POR_DIA} publicações por dia atingido.`);
       }
 
       const hoje = hojeCampoGrande();
@@ -83,7 +82,7 @@ export async function marcarImpulsoPublicado(impulsoId: string) {
         espacoId: impulso.espacoId,
         donoId: espaco?.donoId,
         evento: "impulso_publicado",
-        dados: { impulsoId: impulso.id, gratis: impulso.gratisDoPlano },
+        dados: { impulsoId: impulso.id },
       });
 
       return publicado;

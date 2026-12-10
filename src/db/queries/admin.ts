@@ -1,9 +1,8 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 
 import { withDb } from "@/db";
-import { assinaturas, authUsers, espacos, historico, impulsos, pagamentos, perfis } from "@/db/schema";
+import { assinaturas, authUsers, espacos, historico, pagamentos, perfis } from "@/db/schema";
 import { hojeCampoGrande, maiorData, somarMeses } from "@/lib/datas";
-import { periodoImpulso, type TipoImpulso } from "@/lib/impulsos";
 import { temAcessoCompleto } from "@/lib/planos";
 
 export async function getResumoFinanceiro() {
@@ -33,16 +32,10 @@ export async function getResumoFinanceiro() {
         ),
       );
 
-    const [receitaImpulsos] = await db
-      .select({ total: sql<string>`coalesce(sum(${pagamentos.valor}), 0)` })
-      .from(pagamentos)
-      .where(and(eq(pagamentos.pago, true), eq(pagamentos.tipo, "impulso")));
-
     return {
       assinaturasAtivas,
       inadimplentes,
       pagamentosDoMes: pagamentosMes.total,
-      receitaImpulsos: receitaImpulsos.total,
     };
   });
 }
@@ -111,23 +104,7 @@ export async function confirmarPagamento(pagamentoId: string, hoje: string) {
         }
       }
 
-      if (pago.tipo === "impulso") {
-        if (!pago.referenciaId) throw new Error("Pagamento de impulso sem impulso vinculado.");
-
-        const [impulso] = await tx
-          .select({ tipo: impulsos.tipo })
-          .from(impulsos)
-          .where(eq(impulsos.id, pago.referenciaId))
-          .limit(1);
-        if (!impulso) throw new Error("Impulso não encontrado.");
-
-        const { inicio, fim } = periodoImpulso(impulso.tipo as TipoImpulso, hoje);
-        await tx
-          .update(impulsos)
-          .set({ status: "agendado", inicio, fim })
-          .where(and(eq(impulsos.id, pago.referenciaId), eq(impulsos.status, "aguardando_pagamento")));
-      }
-
+      // Impulso não gera mais pagamento (é grátis — ver solicitarImpulso).
       // Verificação: só marca o pagamento como pago aqui. O selo em si é
       // aplicado depois, em /admin/verificacoes, após a visita/chamada.
 

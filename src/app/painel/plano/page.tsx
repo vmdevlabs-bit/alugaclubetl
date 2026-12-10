@@ -77,6 +77,13 @@ export default async function PlanoPage() {
             )}
           </>
         )}
+        <p className="mt-2 text-sm text-muted-foreground">
+          Diferencial de todo plano: divulgação gratuita nas redes sociais do Aluga Clube — peça em{" "}
+          <a href="/painel/impulsos" className="underline">
+            Impulsos
+          </a>
+          .
+        </p>
       </div>
 
       <PlanoAcoes textoAssinar={textoAssinar} mostrarCancelar={assinante} />

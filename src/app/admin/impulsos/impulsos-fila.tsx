@@ -13,7 +13,6 @@ type Item = {
   tipo: string;
   inicio: string | null;
   fim: string | null;
-  gratisDoPlano: boolean;
   espacoNome: string;
   donoNome: string;
 };
@@ -32,7 +31,6 @@ export function ImpulsosFila({ itens }: { itens: Item[] }) {
           <div>
             <p className="font-medium">
               {i.espacoNome} · {NOMES_IMPULSO[i.tipo as TipoImpulso]}
-              {i.gratisDoPlano && " (grátis)"}
             </p>
             <p className="text-sm text-muted-foreground">
               Dono: {i.donoNome}
