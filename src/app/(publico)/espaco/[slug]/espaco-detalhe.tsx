@@ -7,6 +7,7 @@ import { temAcessoCompleto } from "@/lib/planos";
 import { urlFotoPublica } from "@/lib/storage";
 
 import { CalendarioPublico } from "./calendario-publico";
+import { GaleriaFotos } from "./galeria-fotos";
 
 const TIPO_LABEL: Record<string, string> = {
   chacara: "Chácara",
@@ -49,17 +50,10 @@ export function EspacoDetalhe({
   return (
     <div className="space-y-6">
       {espaco.fotos.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {espaco.fotos.map((foto) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={foto.id}
-              src={urlFotoPublica(foto.caminho)}
-              alt={espaco.nome}
-              className="aspect-square rounded-md object-cover"
-            />
-          ))}
-        </div>
+        <GaleriaFotos
+          fotos={espaco.fotos.map((foto) => ({ id: foto.id, url: urlFotoPublica(foto.caminho) }))}
+          alt={espaco.nome}
+        />
       )}
 
       <div>
