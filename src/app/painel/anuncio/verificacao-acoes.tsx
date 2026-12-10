@@ -3,12 +3,15 @@
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { PixPagamento } from "@/components/pix-pagamento";
 
 import { solicitarVerificacaoAction } from "./actions";
 
 export function VerificacaoAcoes() {
   const [pending, startTransition] = useTransition();
-  const [resultado, setResultado] = useState<{ valor: string; link: string | null } | null>(null);
+  const [resultado, setResultado] = useState<{ valor: string; link: string | null; pix: string | null } | null>(
+    null,
+  );
   const [erro, setErro] = useState<string | null>(null);
 
   function solicitar() {
@@ -25,13 +28,15 @@ export function VerificacaoAcoes() {
 
   if (resultado) {
     return (
-      <div className="space-y-2">
+      <div className="space-y-3">
         <p>Verificação: R$ {resultado.valor}</p>
-        {resultado.link ? (
+        {resultado.pix && <PixPagamento codigo={resultado.pix} />}
+        {resultado.link && (
           <a href={resultado.link} target="_blank" rel="noreferrer" className="text-primary underline">
-            Pagar com Pix (InfinitePay)
+            Ou pagar com cartão (InfinitePay)
           </a>
-        ) : (
+        )}
+        {!resultado.pix && !resultado.link && (
           <p className="text-sm text-destructive">Pagamento indisponível no momento, fale com o suporte.</p>
         )}
         <p className="text-xs text-muted-foreground">

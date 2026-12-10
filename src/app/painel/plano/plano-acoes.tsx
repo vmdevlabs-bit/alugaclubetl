@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { PixPagamento } from "@/components/pix-pagamento";
 
 import { assinarCompleto, cancelarPlano } from "./actions";
 
@@ -14,7 +15,9 @@ export function PlanoAcoes({
   mostrarCancelar: boolean;
 }) {
   const [pending, startTransition] = useTransition();
-  const [resultado, setResultado] = useState<{ valor: string; link: string | null } | null>(null);
+  const [resultado, setResultado] = useState<{ valor: string; link: string | null; pix: string | null } | null>(
+    null,
+  );
   const [erro, setErro] = useState<string | null>(null);
 
   function aoAssinar() {
@@ -31,18 +34,15 @@ export function PlanoAcoes({
 
   if (resultado) {
     return (
-      <div className="space-y-2 rounded-lg border p-4">
+      <div className="space-y-3 rounded-lg border p-4">
         <p>Valor da assinatura: R$ {resultado.valor}</p>
-        {resultado.link ? (
-          <a
-            href={resultado.link}
-            target="_blank"
-            rel="noreferrer"
-            className="text-primary underline"
-          >
-            Pagar com Pix (InfinitePay)
+        {resultado.pix && <PixPagamento codigo={resultado.pix} />}
+        {resultado.link && (
+          <a href={resultado.link} target="_blank" rel="noreferrer" className="text-primary underline">
+            Ou pagar com cartão (InfinitePay)
           </a>
-        ) : (
+        )}
+        {!resultado.pix && !resultado.link && (
           <p className="text-sm text-destructive">
             Pagamento indisponível no momento, fale com o suporte.
           </p>

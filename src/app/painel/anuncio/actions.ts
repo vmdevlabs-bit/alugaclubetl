@@ -18,6 +18,7 @@ import { solicitarVerificacao } from "@/db/queries/pagamentos";
 // exportar funções async. O consumidor importa FOTOS_MAX direto de db/queries.
 import { getUsuarioAtual } from "@/lib/auth";
 import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
+import { gerarPixParaCobranca } from "@/lib/pix";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PRECO_VERIFICACAO } from "@/lib/verificacao";
 
@@ -99,11 +100,12 @@ export async function solicitarVerificacaoAction() {
   if (!usuario) throw new Error("Sessão expirada");
 
   const link = process.env.INFINITEPAY_LINK_VERIFICACAO;
-  if (!link) return { valor: PRECO_VERIFICACAO, link: null };
+  const pix = gerarPixParaCobranca(PRECO_VERIFICACAO);
+  if (!link && !pix) return { valor: PRECO_VERIFICACAO, link: null, pix: null };
 
   const pagamento = await solicitarVerificacao(usuario.id);
   revalidatePath("/painel/anuncio");
-  return { valor: pagamento.valor, link };
+  return { valor: pagamento.valor, link: link ?? null, pix };
 }
 
 export async function criarUploadAssinado(espacoId: string) {
