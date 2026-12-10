@@ -5,8 +5,8 @@ import { useActionState } from "react";
 import { redefinirSenha } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export default function RedefinirSenhaPage() {
   const [state, formAction, pending] = useActionState(redefinirSenha, undefined);
@@ -20,11 +20,11 @@ export default function RedefinirSenhaPage() {
         <form action={formAction} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="senha">Nova senha</Label>
-            <Input id="senha" name="senha" type="password" required autoComplete="new-password" />
+            <PasswordInput id="senha" name="senha" required autoComplete="new-password" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirmarSenha">Confirmar nova senha</Label>
-            <Input id="confirmarSenha" name="confirmarSenha" type="password" required autoComplete="new-password" />
+            <PasswordInput id="confirmarSenha" name="confirmarSenha" required autoComplete="new-password" />
           </div>
           {state?.erro && <p className="text-sm text-destructive">{state.erro}</p>}
           <Button type="submit" className="w-full" disabled={pending}>

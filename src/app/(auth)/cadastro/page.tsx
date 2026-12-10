@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export default function CadastroPage() {
   const [state, formAction, pending] = useActionState(cadastrar, undefined);
@@ -47,7 +48,7 @@ export default function CadastroPage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="senha">Senha</Label>
-            <Input id="senha" name="senha" type="password" required autoComplete="new-password" />
+            <PasswordInput id="senha" name="senha" required autoComplete="new-password" />
           </div>
           {state?.erro && <p className="text-sm text-destructive">{state.erro}</p>}
           <Button type="submit" className="w-full" disabled={pending}>

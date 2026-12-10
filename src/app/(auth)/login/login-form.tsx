@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 
 const MENSAGENS_ERRO: Record<string, string> = {
   "link-invalido": "O link usado não é mais válido.",
@@ -33,7 +34,7 @@ export function LoginForm({ next, erro }: { next: string; erro?: string }) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="senha">Senha</Label>
-            <Input id="senha" name="senha" type="password" required autoComplete="current-password" />
+            <PasswordInput id="senha" name="senha" required autoComplete="current-password" />
           </div>
           {mensagemErro && <p className="text-sm text-destructive">{mensagemErro}</p>}
           <Button type="submit" className="w-full" disabled={pending}>
