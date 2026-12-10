@@ -30,9 +30,6 @@ export default async function PainelLayout({ children }: { children: React.React
           <Link href="/painel/reservas" className="hover:text-foreground">
             Reservas
           </Link>
-          <Link href="/painel/impulsos" className="hover:text-foreground">
-            Impulsos
-          </Link>
           <Link href="/painel/plano" className="hover:text-foreground">
             Meu plano
           </Link>

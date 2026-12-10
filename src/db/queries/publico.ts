@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 
 import { type Db, withDb } from "@/db";
-import { assinaturas, espacos, fotos, impulsos, reservas } from "@/db/schema";
+import { assinaturas, espacos, fotos, reservas } from "@/db/schema";
 
 // Hoje, no fuso de Três Lagoas (MS) — usado como semente do rodízio diário.
 const HOJE_CAMPO_GRANDE = sql`(now() at time zone 'America/Campo_Grande')::date`;
@@ -32,26 +32,20 @@ const colunasPublicas = {
 
 // Mesma regra de src/lib/planos.ts#temAcessoCompleto — qualquer mudança lá
 // precisa ser espelhada aqui (não dá para reusar a função em SQL puro).
+// Destaque é só o plano Completo: o site não publica post/story por espaço,
+// é o próprio hub de divulgação (ver /espaco/[slug]).
 const ehDestaque = sql<boolean>`(
-  (
-    ${assinaturas.plano} = 'completo'
-    and (
-      (
-        ${assinaturas.status} = 'ativa'
-        and (${assinaturas.proximaCobranca} is null or ${HOJE_CAMPO_GRANDE} < ${assinaturas.proximaCobranca} + 7)
-      )
-      or (
-        ${assinaturas.status} = 'cancelada'
-        and ${assinaturas.proximaCobranca} is not null
-        and ${HOJE_CAMPO_GRANDE} <= ${assinaturas.proximaCobranca}
-      )
+  ${assinaturas.plano} = 'completo'
+  and (
+    (
+      ${assinaturas.status} = 'ativa'
+      and (${assinaturas.proximaCobranca} is null or ${HOJE_CAMPO_GRANDE} < ${assinaturas.proximaCobranca} + 7)
     )
-  )
-  or exists (
-    select 1 from ${impulsos}
-    where ${impulsos.espacoId} = ${espacos.id}
-      and ${impulsos.status} = 'publicado'
-      and ${HOJE_CAMPO_GRANDE} between ${impulsos.inicio} and ${impulsos.fim}
+    or (
+      ${assinaturas.status} = 'cancelada'
+      and ${assinaturas.proximaCobranca} is not null
+      and ${HOJE_CAMPO_GRANDE} <= ${assinaturas.proximaCobranca}
+    )
   )
 )`;
 

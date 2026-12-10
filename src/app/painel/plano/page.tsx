@@ -77,14 +77,11 @@ export default async function PlanoPage() {
             )}
           </>
         )}
-        <p className="mt-2 text-sm text-muted-foreground">
-          Diferencial de todo plano: nossa equipe divulga espaços nas redes sociais do Aluga Clube, sem custo —
-          veja em{" "}
-          <a href="/painel/impulsos" className="underline">
-            Impulsos
-          </a>{" "}
-          quando isso acontecer.
-        </p>
+        {assinante && acessoAtivo && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            O plano Completo também coloca seu espaço em destaque na busca do site.
+          </p>
+        )}
       </div>
 
       <PlanoAcoes textoAssinar={textoAssinar} mostrarCancelar={assinante} />

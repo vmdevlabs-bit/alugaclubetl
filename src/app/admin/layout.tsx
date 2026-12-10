@@ -20,9 +20,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin/verificacoes" className="hover:text-foreground">
             Verificações
           </Link>
-          <Link href="/admin/impulsos" className="hover:text-foreground">
-            Impulsos
-          </Link>
           <Link href="/admin/denuncias" className="hover:text-foreground">
             Denúncias
           </Link>
