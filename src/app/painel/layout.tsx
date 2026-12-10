@@ -48,7 +48,7 @@ export default async function PainelLayout({ children }: { children: React.React
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="rounded px-2 py-1.5 text-popover-foreground hover:bg-accent"
+                  className="rounded px-2 py-1.5 font-bold text-popover-foreground hover:bg-accent"
                 >
                   {link.rotulo}
                 </Link>
