@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 
 import { sair } from "@/app/(auth)/actions";
+import { NavLinks } from "@/components/nav-links";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { getUsuarioAtual } from "@/lib/auth";
@@ -27,13 +28,7 @@ export default async function PainelLayout({ children }: { children: React.React
         <Link href="/painel" className="font-semibold">
           Meu painel
         </Link>
-        <nav className="hidden items-center gap-4 text-sm text-muted-foreground sm:flex">
-          {LINKS_PAINEL.map((link) => (
-            <Link key={link.href} href={link.href} className="hover:text-foreground">
-              {link.rotulo}
-            </Link>
-          ))}
-        </nav>
+        <NavLinks links={LINKS_PAINEL} className="hidden sm:flex" />
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <form action={sair}>

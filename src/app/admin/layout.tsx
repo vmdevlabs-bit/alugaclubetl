@@ -2,6 +2,7 @@ import { Menu } from "lucide-react";
 import Link from "next/link";
 
 import { sair } from "@/app/(auth)/actions";
+import { NavLinks } from "@/components/nav-links";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { exigirAdmin } from "@/lib/admin";
@@ -23,13 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/admin" className="font-semibold">
           Admin
         </Link>
-        <nav className="hidden items-center gap-4 text-sm text-muted-foreground sm:flex">
-          {LINKS_ADMIN.map((link) => (
-            <Link key={link.href} href={link.href} className="hover:text-foreground">
-              {link.rotulo}
-            </Link>
-          ))}
-        </nav>
+        <NavLinks links={LINKS_ADMIN} className="hidden sm:flex" />
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <form action={sair}>
