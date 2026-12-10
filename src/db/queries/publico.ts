@@ -13,6 +13,10 @@ const verificadoValido = sql<boolean>`(
   and ${HOJE_CAMPO_GRANDE} < (${espacos.verificadoEm} + interval '12 months')::date
 )`;
 
+// Calculado na leitura, igual verificadoValido — "Novo" some sozinho depois
+// de 14 dias, sem precisar de cron nem de desligar nada na escrita.
+const ehNovo = sql<boolean>`(${HOJE_CAMPO_GRANDE} < (${espacos.criadoEm}::date + interval '14 days')::date)`;
+
 // Nunca inclua endereco, whatsapp, donoId ou motivoStatus aqui: isso vai para
 // props de client component e fica visível no HTML/payload RSC.
 const colunasPublicas = {
@@ -27,6 +31,7 @@ const colunasPublicas = {
   estrutura: espacos.estrutura,
   regras: espacos.regras,
   verificado: verificadoValido,
+  novo: ehNovo,
   atualizadoEm: espacos.atualizadoEm,
 };
 
