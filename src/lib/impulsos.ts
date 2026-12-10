@@ -2,16 +2,6 @@ import { diaDaSemana, somarDias } from "@/lib/datas";
 
 export type TipoImpulso = "semana" | "fim_de_semana" | "datas_especiais" | "patrocinado";
 
-// Não é cobrado do dono — é um diferencial do Aluga Clube (divulgação nas
-// redes sociais da plataforma). O valor aqui é só pra mostrar no card do
-// plano quanto isso valeria se fosse um produto pago.
-export const PRECOS_IMPULSO: Record<TipoImpulso, string> = {
-  semana: "9.99",
-  fim_de_semana: "14.90",
-  datas_especiais: "19.90",
-  patrocinado: "49.90",
-};
-
 export const NOMES_IMPULSO: Record<TipoImpulso, string> = {
   semana: "Impulso 7 dias",
   fim_de_semana: "Impulso fim de semana livre",

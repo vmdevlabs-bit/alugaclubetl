@@ -104,7 +104,7 @@ export async function confirmarPagamento(pagamentoId: string, hoje: string) {
         }
       }
 
-      // Impulso não gera mais pagamento (é grátis — ver solicitarImpulso).
+      // Impulso não gera mais pagamento (é decisão do admin — ver criarImpulsoAdmin).
       // Verificação: só marca o pagamento como pago aqui. O selo em si é
       // aplicado depois, em /admin/verificacoes, após a visita/chamada.
 

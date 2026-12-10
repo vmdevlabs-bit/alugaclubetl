@@ -5,6 +5,43 @@ import { espacos, historico, impulsos, perfis } from "@/db/schema";
 import { hojeCampoGrande } from "@/lib/datas";
 import { MAX_PUBLICACOES_POR_DIA, periodoImpulso, type TipoImpulso } from "@/lib/impulsos";
 
+// Quem decide divulgar um espaço nas redes sociais é o admin — o dono não
+// pede. Cria direto como "agendado", sem pagamento.
+export async function criarImpulsoAdmin(espacoId: string, tipo: TipoImpulso) {
+  return withDb(async (db) => {
+    const [espaco] = await db
+      .select({ id: espacos.id, status: espacos.status, donoId: espacos.donoId })
+      .from(espacos)
+      .where(eq(espacos.id, espacoId))
+      .limit(1);
+    if (!espaco) throw new Error("Espaço não encontrado.");
+    if (espaco.status !== "publicado") throw new Error("Só dá pra divulgar um anúncio publicado.");
+
+    // Evita duplicar se já existe um pedido do mesmo tipo esperando publicação.
+    const [pendente] = await db
+      .select()
+      .from(impulsos)
+      .where(and(eq(impulsos.espacoId, espacoId), eq(impulsos.tipo, tipo), eq(impulsos.status, "agendado")))
+      .limit(1);
+    if (pendente) return pendente;
+
+    const { inicio, fim } = periodoImpulso(tipo, hojeCampoGrande());
+    const [impulso] = await db
+      .insert(impulsos)
+      .values({ espacoId, tipo, inicio, fim, status: "agendado", gratisDoPlano: true })
+      .returning();
+
+    await db.insert(historico).values({
+      espacoId,
+      donoId: espaco.donoId,
+      evento: "impulso_programado",
+      dados: { tipo },
+    });
+
+    return impulso;
+  });
+}
+
 export async function listarFilaImpulsos() {
   return withDb(async (db) => {
     return db

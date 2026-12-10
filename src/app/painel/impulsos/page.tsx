@@ -5,8 +5,6 @@ import { getUsuarioAtual } from "@/lib/auth";
 import { formatarDataPtBr } from "@/lib/datas";
 import { NOMES_IMPULSO, type TipoImpulso } from "@/lib/impulsos";
 
-import { ImpulsosAcoes } from "./impulsos-acoes";
-
 const STATUS_LABEL: Record<string, string> = {
   aguardando_pagamento: "Aguardando publicação",
   agendado: "Agendado",
@@ -23,13 +21,15 @@ export default async function ImpulsosPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-semibold">Impulsos</h1>
-
-      <ImpulsosAcoes />
+      <p className="text-sm text-muted-foreground">
+        A divulgação do seu espaço nas redes sociais do Aluga Clube é feita pela nossa equipe, sem custo — é um
+        diferencial de todo anúncio publicado. Aqui você acompanha quando isso aconteceu.
+      </p>
 
       <div>
         <h2 className="font-medium">Histórico</h2>
         {impulsos.length === 0 ? (
-          <p className="text-muted-foreground">Nenhum impulso ainda.</p>
+          <p className="text-muted-foreground">Ainda não divulgamos seu espaço.</p>
         ) : (
           <div className="space-y-2 pt-2">
             {impulsos.map((i) => (
