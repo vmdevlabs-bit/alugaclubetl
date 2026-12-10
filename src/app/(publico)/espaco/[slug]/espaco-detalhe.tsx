@@ -4,7 +4,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { hojeCampoGrande } from "@/lib/datas";
 import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 import { temAcessoCompleto } from "@/lib/planos";
+import { origemAtual } from "@/lib/site";
 import { urlFotoPublica } from "@/lib/storage";
+import { linkCompartilharEspaco } from "@/lib/whatsapp";
 
 import { CalendarioPublico } from "./calendario-publico";
 import { GaleriaFotos } from "./galeria-fotos";
@@ -35,7 +37,7 @@ export type EspacoDetalheDados = {
 
 // Usado pela página pública do espaço e pela Prévia do dono no painel —
 // só campos seguros para exibição (nunca endereço, whatsapp ou dono_id).
-export function EspacoDetalhe({
+export async function EspacoDetalhe({
   espaco,
   acoes = true,
   datasOcupadas,
@@ -44,6 +46,7 @@ export function EspacoDetalhe({
   acoes?: boolean;
   datasOcupadas?: string[];
 }) {
+  const origem = acoes ? await origemAtual() : null;
   const nomesEstrutura = espaco.estrutura
     .map((valor) => ESTRUTURA_OPCOES.find((o) => o.value === valor)?.label ?? valor)
     .join(", ");
@@ -109,6 +112,14 @@ export function EspacoDetalhe({
           <Link href={`/espaco/${espaco.slug}/interesse`} className={buttonVariants()}>
             Tenho interesse
           </Link>
+          <a
+            href={linkCompartilharEspaco({ nome: espaco.nome, url: `${origem}/espaco/${espaco.slug}` })}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Compartilhar
+          </a>
           <Link
             href={`/espaco/${espaco.slug}/denuncia`}
             className="text-sm text-muted-foreground underline"

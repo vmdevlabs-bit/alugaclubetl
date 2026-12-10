@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -7,19 +6,8 @@ import { getAssinaturaDoDono, listarEspacosDoDono } from "@/db/queries/espacos";
 import { getUsuarioAtual } from "@/lib/auth";
 import { hojeCampoGrande } from "@/lib/datas";
 import { limitePublicacoes } from "@/lib/planos";
+import { origemAtual } from "@/lib/site";
 import { linkCompartilharEspaco } from "@/lib/whatsapp";
-
-// Origin só vem preenchido em requisições cross-origin/POST — uma navegação
-// GET normal (abrir esta página) não manda esse cabeçalho, então ele não
-// serve aqui. Host é obrigatório em toda requisição HTTP e reflete o
-// domínio de verdade da requisição.
-async function origemAtual() {
-  const h = await headers();
-  const host = h.get("host");
-  if (!host) return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const protocolo = host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https";
-  return `${protocolo}://${host}`;
-}
 
 const ROTULO_STATUS: Record<string, string> = {
   em_analise: "Em análise",
