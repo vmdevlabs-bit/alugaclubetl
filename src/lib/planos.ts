@@ -1,11 +1,15 @@
 import { diferencaEmDias, somarDias } from "@/lib/datas";
 
 export const PRECO_BASICO = "29.90";
-export const PRECO_PLUS_PROMO = "29.90";
-export const PRECO_PLUS_PADRAO = "59.90";
+export const PRECO_PLUS = "59.90";
 export const PRECO_PRO = "89.90";
-export const COBRANCAS_PROMO = 6;
 export const DIAS_CARENCIA_ATRASO = 7;
+
+export const PRECO_POR_PLANO: Record<"basico" | "plus" | "pro", string> = {
+  basico: PRECO_BASICO,
+  plus: PRECO_PLUS,
+  pro: PRECO_PRO,
+};
 
 export const LIMITE_PUBLICACOES: Record<"basico" | "plus" | "pro", number> = {
   basico: 1,
@@ -65,8 +69,6 @@ export function diasDeAtraso(proximaCobranca: string | null | undefined, hoje: s
   return diferencaEmDias(proximaCobranca, hoje);
 }
 
-export function precoProximaCobranca(plano: "basico" | "plus" | "pro", cobrancasPagas: number): string {
-  if (plano === "basico") return PRECO_BASICO;
-  if (plano === "pro") return PRECO_PRO;
-  return cobrancasPagas < COBRANCAS_PROMO ? PRECO_PLUS_PROMO : PRECO_PLUS_PADRAO;
+export function precoDoPlano(plano: "basico" | "plus" | "pro"): string {
+  return PRECO_POR_PLANO[plano];
 }

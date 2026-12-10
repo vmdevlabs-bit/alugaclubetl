@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 
 import { withDb } from "@/db";
 import { assinaturas, espacos, historico, pagamentos } from "@/db/schema";
-import { precoProximaCobranca } from "@/lib/planos";
+import { precoDoPlano } from "@/lib/planos";
 import { PRECO_VERIFICACAO } from "@/lib/verificacao";
 
 export async function getPlanoDoDono(donoId: string) {
@@ -37,13 +37,7 @@ export async function solicitarAssinatura(donoId: string, planoDesejado: "basico
     // Pagamento pendente de outro plano (mudou de ideia): descarta e abre um novo.
     if (pendente) await db.delete(pagamentos).where(eq(pagamentos.id, pendente.id));
 
-    const [assinatura] = await db
-      .select({ cobrancasPagas: assinaturas.cobrancasPagas })
-      .from(assinaturas)
-      .where(eq(assinaturas.donoId, donoId))
-      .limit(1);
-
-    const valor = precoProximaCobranca(planoDesejado, assinatura?.cobrancasPagas ?? 0);
+    const valor = precoDoPlano(planoDesejado);
 
     const [pagamento] = await db
       .insert(pagamentos)

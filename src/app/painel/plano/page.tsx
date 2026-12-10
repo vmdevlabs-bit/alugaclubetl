@@ -2,15 +2,8 @@ import { redirect } from "next/navigation";
 
 import { getPlanoDoDono } from "@/db/queries/pagamentos";
 import { getUsuarioAtual } from "@/lib/auth";
-import { dataCampoGrande, diferencaEmDias, formatarDataPtBr, hojeCampoGrande } from "@/lib/datas";
-import {
-  COBRANCAS_PROMO,
-  diasDeAtraso,
-  LIMITE_PUBLICACOES,
-  planoEfetivo,
-  precoProximaCobranca,
-  PRECO_PRO,
-} from "@/lib/planos";
+import { dataCampoGrande, formatarDataPtBr, hojeCampoGrande } from "@/lib/datas";
+import { diasDeAtraso, LIMITE_PUBLICACOES, planoEfetivo, precoDoPlano } from "@/lib/planos";
 
 import { PlanoAcoes } from "./plano-acoes";
 
@@ -42,9 +35,6 @@ export default async function PlanoPage() {
   const atraso = diasDeAtraso(assinatura?.proximaCobranca, hoje);
   const assinante = assinatura?.plano && assinatura.plano !== "basico" && assinatura?.status === "ativa";
   const cancelado = assinatura?.status === "cancelada";
-  const diasParaTrocaDePreco = assinatura?.proximaCobranca
-    ? diferencaEmDias(hoje, assinatura.proximaCobranca)
-    : null;
 
   return (
     <div className="space-y-6">
@@ -60,19 +50,6 @@ export default async function PlanoPage() {
           Plano voltou para o Básico por atraso no pagamento. Agenda e financeiro ficaram indisponíveis.
         </p>
       )}
-      {assinante &&
-        planoAtual !== "basico" &&
-        assinatura?.plano === "plus" &&
-        (assinatura?.cobrancasPagas ?? 0) === COBRANCAS_PROMO &&
-        assinatura?.proximaCobranca &&
-        diasParaTrocaDePreco !== null &&
-        diasParaTrocaDePreco >= 0 &&
-        diasParaTrocaDePreco <= 15 && (
-          <p className="rounded-md border border-blue-300 bg-blue-50 p-3 text-sm text-blue-900">
-            Sua próxima cobrança ({formatarDataPtBr(assinatura.proximaCobranca)}) já será de R${" "}
-            {precoProximaCobranca("plus", COBRANCAS_PROMO)} — a promoção dos 6 primeiros meses acaba.
-          </p>
-        )}
       {cancelado && planoAtual !== "basico" && assinatura?.proximaCobranca && (
         <p className="rounded-md border border-slate-300 bg-slate-50 p-3 text-sm text-slate-700">
           Assinatura cancelada — o acesso ao {assinatura.plano === "pro" ? "Pro" : "Plus"} continua até{" "}
@@ -83,7 +60,7 @@ export default async function PlanoPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         {PLANOS.map((p) => {
           const ehAtual = p.id === planoAtual;
-          const valor = p.id === "plus" ? precoProximaCobranca("plus", assinatura?.cobrancasPagas ?? 0) : p.id === "pro" ? PRECO_PRO : precoProximaCobranca("basico", 0);
+          const valor = precoDoPlano(p.id);
           return (
             <div key={p.id} className={`space-y-3 rounded-lg border p-4 ${ehAtual ? "border-primary" : ""}`}>
               <div>

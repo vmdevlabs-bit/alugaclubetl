@@ -2,17 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 
-import { cancelarAssinatura, getPlanoDoDono, solicitarAssinatura } from "@/db/queries/pagamentos";
+import { cancelarAssinatura, solicitarAssinatura } from "@/db/queries/pagamentos";
 import { getUsuarioAtual } from "@/lib/auth";
-import { PRECO_PLUS_PROMO, precoProximaCobranca } from "@/lib/planos";
+import { precoDoPlano } from "@/lib/planos";
 import { gerarPixParaCobranca } from "@/lib/pix";
 
-const LINK_POR_PLANO: Record<"basico" | "plus" | "pro", (valor: string) => string | undefined> = {
-  basico: () => process.env.INFINITEPAY_LINK_BASICO,
-  plus: (valor) =>
-    valor === PRECO_PLUS_PROMO ? process.env.INFINITEPAY_LINK_PLUS_PROMO : process.env.INFINITEPAY_LINK_PLUS,
-  pro: () => process.env.INFINITEPAY_LINK_PRO,
-};
+// process.env só é lido dentro da função (nunca no topo do módulo): no
+// Workers/OpenNext as env vars só são injetadas por request, não na carga
+// do módulo.
+function linkInfinitepay(plano: "basico" | "plus" | "pro"): string | undefined {
+  if (plano === "basico") return process.env.INFINITEPAY_LINK_BASICO;
+  if (plano === "pro") return process.env.INFINITEPAY_LINK_PRO;
+  return process.env.INFINITEPAY_LINK_PLUS;
+}
 
 export async function assinarPlano(planoDesejado: "basico" | "plus" | "pro") {
   const usuario = await getUsuarioAtual();
@@ -20,9 +22,8 @@ export async function assinarPlano(planoDesejado: "basico" | "plus" | "pro") {
 
   // Confere se existe algum jeito de pagar antes de criar o pagamento
   // pendente: sem Pix nem link configurado, não tem sentido abrir a cobrança.
-  const { assinatura } = await getPlanoDoDono(usuario.id);
-  const valorEsperado = precoProximaCobranca(planoDesejado, assinatura?.cobrancasPagas ?? 0);
-  const link = LINK_POR_PLANO[planoDesejado](valorEsperado);
+  const valorEsperado = precoDoPlano(planoDesejado);
+  const link = linkInfinitepay(planoDesejado);
   const pix = gerarPixParaCobranca(valorEsperado);
   if (!link && !pix) {
     return { valor: valorEsperado, link: null, pix: null };
