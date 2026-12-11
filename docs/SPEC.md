@@ -322,6 +322,13 @@ create table configuracoes (
   Local/Serviços no cadastro — depende do item "Dois Termos separados" acima).
 - **Cron do Cloudflare**: nenhum configurado — a expiração de pré-reserva é lazy, não
   um job agendado.
+- **Modal de boas-vindas no primeiro acesso**: dono sem nenhum espaço cadastrado ainda
+  deveria ver um modal com um único botão levando direto pro cadastro do espaço (sem
+  opções irrelevantes). Não existe hoje — quem loga sem espaço só vê a mensagem "Você
+  ainda não cadastrou um espaço" na própria página.
+- **Banner de cookies (LGPD)**: nenhum banner de aceite/recusa na primeira visita ao
+  site público. Decisão deveria ficar em cookie/localStorage do navegador, sem precisar
+  de backend.
 
 ## 7. O que existe e não estava no M0
 
