@@ -1,6 +1,6 @@
 # Plataforma de espaços para eventos — Três Lagoas
 
-Especificação para começar a programar. Versão de 2026-12-09.
+Especificação para começar a programar. Versão de 2026-12-11.
 Especificação funcional completa: https://claude.ai/artifact/A9DZv8BuG3ePbF6QdVy3Tb
 Viabilidade: https://claude.ai/artifact/SrU293T8bMUUNb9tasiERE
 
@@ -120,6 +120,8 @@ create table espacos (
   endereco text not null,                 -- privado, nunca vai para o site
   capacidade int not null check (capacidade > 0),
   preco_a_partir numeric(10,2),
+  check_in time,                          -- horário sugerido, informativo
+  check_out time,
   descricao text,
   estrutura text[] not null default '{}', -- ex.: {'piscina','churrasqueira','som_permitido'}
   regras text,
@@ -128,6 +130,7 @@ create table espacos (
   motivo_status text,
   verificado_em date,                     -- selo vale 12 meses
   declarou_autorizacao boolean not null default false,
+  termos_aceitos_em timestamptz,          -- aceite dos Termos de Local/Serviços no cadastro
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
@@ -136,7 +139,7 @@ create table fotos (
   id uuid primary key default gen_random_uuid(),
   espaco_id uuid not null references espacos(id) on delete cascade,
   caminho text not null,                  -- Supabase Storage, bucket público "fotos"
-  ordem int not null default 0
+  ordem int not null default 0            -- ordem 0 = foto de capa do anúncio
 );
 
 create table interesses (
@@ -258,6 +261,21 @@ create table configuracoes (
 - Registrar no `historico` todo evento da lista da especificação (seção 5.2).
 - Aviso fixo em todo anúncio: "Nunca pague sinal sem visitar o espaço ou confirmar o dono.
   A plataforma só divulga e não recebe pagamentos da locação."
+- Cadastro de anúncio em etapas (wizard), não formulário único: 1) dados básicos (tipo, nome, bairro,
+  capacidade, preço) e fotos com escolha de capa; 2) estrutura/comodidades (seleção múltipla em botões,
+  não texto livre); 3) regras da casa e horários de check-in/check-out, bloqueio de datas já nessa tela;
+  4) revisão e aceite dos Termos de Local/Serviços. Sem `termos_aceitos_em` preenchido, o anúncio não
+  pode sair de `em_analise` para `publicado`. Cada etapa mostra indicador de progresso ("2 / 4" + barra
+  preenchida) e botões fixos "Voltar"/"Próximo" no rodapé do formulário; "Próximo" só habilita quando os
+  campos obrigatórios da etapa atual estão válidos.
+- Primeiro acesso do dono sem nenhum espaço cadastrado: modal de boas-vindas com um único botão levando
+  direto para o cadastro do espaço (sem opções irrelevantes — só o dono loga, não precisa perguntar a
+  intenção de quem entrou).
+- Banner de cookies (LGPD) na primeira visita ao site público, com aceitar/recusar; decisão guardada em
+  cookie/localStorage do navegador, sem precisar de backend.
+- Rodapé do site público mostra razão social/CNPJ (ou nome do responsável, se pessoa física/MEI) e
+  endereço da operação, mais dois links de termos separados — Termos do Usuário (quem busca) e Termos
+  de Local/Serviços (quem anuncia) — em vez de um documento genérico só.
 
 ## 6. Ordem de desenvolvimento (MVP)
 
@@ -277,3 +295,4 @@ Fora do MVP: contrato em PDF, checklist com fotos, lembretes, relatório do mês
 - InfinitePay: dá para mudar o valor do plano no 7º mês? Tem aviso automático (webhook) de pagamento?
 - Supabase ou Neon: se for Neon, o login precisa de outra solução (ex.: Better Auth) e as fotos vão para o Cloudflare R2.
 - Nome da plataforma e domínio.
+- Rodapé: qual razão social/CNPJ exibir (pessoa física/MEI hoje, ou já nasce com CNPJ)?
