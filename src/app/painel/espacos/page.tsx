@@ -69,14 +69,18 @@ export default async function MeusEspacosPage() {
               <div className="flex items-center gap-3">
                 {e.status === "publicado" && (
                   <>
-                    <Link href={`/espaco/${e.slug}`} target="_blank" className="text-sm underline">
+                    <Link
+                      href={`/espaco/${e.slug}`}
+                      target="_blank"
+                      className={buttonVariants({ size: "sm", variant: "outline" })}
+                    >
                       Ver no site
                     </Link>
                     <a
                       href={linkCompartilharEspaco({ nome: e.nome, url: `${origem}/espaco/${e.slug}` })}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-sm underline"
+                      className={buttonVariants({ size: "sm", variant: "outline" })}
                     >
                       Compartilhar
                     </a>
