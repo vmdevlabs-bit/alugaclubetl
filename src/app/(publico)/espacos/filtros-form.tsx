@@ -36,7 +36,7 @@ export function FiltrosForm({
   lng?: number;
 }) {
   return (
-    <form className="flex flex-wrap items-end gap-4 rounded-lg border p-4">
+    <form className="flex flex-wrap items-start gap-4 rounded-lg border p-4">
       {lat !== undefined && <input type="hidden" name="lat" value={lat} />}
       {lng !== undefined && <input type="hidden" name="lng" value={lng} />}
       <div className="space-y-2">
