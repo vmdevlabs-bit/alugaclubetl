@@ -6,7 +6,6 @@ import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 import { urlFotoPublica } from "@/lib/storage";
 
 const TIPO_LABEL: Record<string, string> = {
-  chacara: "Chácara",
   rancho: "Rancho",
   clube: "Clube",
   salao: "Salão com piscina",

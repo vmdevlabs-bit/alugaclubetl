@@ -37,7 +37,7 @@ export function RotatingText({ options, intervalMs = 2800 }: { options: string[]
     // aria-hidden: o texto vivo (que troca sozinho) não deve ser lido por
     // leitor de tela — a frase completa e estática fica em um span .sr-only
     // ao lado, fora deste componente.
-    <span aria-hidden className="relative inline-grid overflow-hidden align-top">
+    <span aria-hidden className="relative inline-grid justify-items-center overflow-hidden align-top">
       {options.map((opcao) => (
         <span key={opcao} className="invisible col-start-1 row-start-1 whitespace-nowrap">
           {opcao}

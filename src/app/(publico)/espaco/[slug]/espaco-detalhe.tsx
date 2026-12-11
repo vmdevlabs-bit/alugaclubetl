@@ -12,7 +12,6 @@ import { CalendarioPublico } from "./calendario-publico";
 import { GaleriaFotos } from "./galeria-fotos";
 
 const TIPO_LABEL: Record<string, string> = {
-  chacara: "Chácara",
   rancho: "Rancho",
   clube: "Clube",
   salao: "Salão com piscina",

@@ -18,7 +18,6 @@ import type { getEspacoDoDonoPorId } from "@/db/queries/espacos";
 import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 
 const TIPOS = [
-  { value: "chacara", label: "Chácara" },
   { value: "rancho", label: "Rancho" },
   { value: "clube", label: "Clube" },
   { value: "salao", label: "Salão com piscina" },

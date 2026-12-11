@@ -15,7 +15,6 @@ import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 import { LocalizacaoBotao } from "./localizacao-botao";
 
 const TIPOS = [
-  { value: "chacara", label: "Chácara" },
   { value: "rancho", label: "Rancho" },
   { value: "clube", label: "Clube" },
   { value: "salao", label: "Salão com piscina" },

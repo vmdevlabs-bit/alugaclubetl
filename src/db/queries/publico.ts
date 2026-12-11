@@ -81,7 +81,7 @@ async function comFotoCapa<T extends { id: string }>(db: Db, linhas: T[]) {
 }
 
 export type FiltrosEspacos = {
-  tipo?: "chacara" | "rancho" | "clube" | "salao" | "campo_society";
+  tipo?: "rancho" | "clube" | "salao" | "campo_society";
   capacidadeMin?: number;
   estrutura?: string[];
   // Localização de quem está buscando (navegador), não do espaço.

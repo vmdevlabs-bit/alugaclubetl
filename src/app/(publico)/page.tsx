@@ -9,17 +9,16 @@ import { RotatingText } from "./rotating-text";
 
 export const dynamic = "force-dynamic";
 
-// Frase inteira (artigo + substantivo + adjetivo) troca junto — "certo"
-// concorda em gênero com a palavra, por isso não dá pra girar só o
-// substantivo mantendo "certo" fixo ("Aluga chácara certo" tá errado).
-const TIPOS_ESPACO = ["a chácara certa", "o rancho certo", "o clube certo", "o campo certo"];
+// Sem "chácara" (tipo removido do site), sobra só substantivo masculino —
+// "certo" não precisa mais girar junto pra concordar em gênero, fica fixo.
+const TIPOS_ESPACO = ["Rancho", "Clube", "Campo"];
 const OCASIOES = ["evento", "lazer", "festa"];
 
 const TIPOS_TICKER = [
-  "Chácara",
   "Rancho",
   "Clube com piscina",
   "Salão",
+  "Campo society",
   "Churrasqueira",
   "Som permitido",
   "Área de lazer",
@@ -52,15 +51,15 @@ export default async function HomePage() {
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div className="space-y-6">
             <h1 className="text-4xl leading-[1.05] font-black tracking-tight sm:text-6xl">
-              <span className="sr-only">Aluga a chácara certa pra festa em Três Lagoas</span>
+              <span className="sr-only">Aluga o rancho certo pra festa em Três Lagoas</span>
               <span aria-hidden>
-                Aluga <RotatingText options={TIPOS_ESPACO} intervalMs={3200} /> pra{" "}
+                Aluga <RotatingText options={TIPOS_ESPACO} intervalMs={3200} /> certo pra{" "}
                 <RotatingText options={OCASIOES} intervalMs={2600} /> em Três Lagoas
               </span>
             </h1>
             <p className="max-w-md text-lg text-muted-foreground">
-              Chácaras, ranchos, clubes e campos de futebol society, com fotos, estrutura e contato direto
-              com o dono pelo WhatsApp — sem taxa pra quem procura.
+              Ranchos, clubes e campos de futebol society, com fotos, estrutura e contato direto com o
+              dono pelo WhatsApp — sem taxa pra quem procura.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/espacos" className={buttonVariants({ size: "lg" })}>
@@ -125,7 +124,7 @@ export default async function HomePage() {
       <section className="border-t border-border/70 bg-secondary/40">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-6 py-16 sm:flex-row sm:items-center sm:justify-between sm:py-20">
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold sm:text-3xl">Tem uma chácara, rancho ou clube?</h2>
+            <h2 className="text-2xl font-bold sm:text-3xl">Tem um rancho, clube ou campo?</h2>
             <p className="max-w-md text-muted-foreground">
               Cadastre o seu espaço de graça e comece a receber mensagens de interesse direto no seu WhatsApp.
             </p>
