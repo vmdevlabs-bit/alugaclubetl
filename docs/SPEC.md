@@ -132,11 +132,14 @@ create table espacos (
   descricao text,
   estrutura text[] not null default '{}', -- 'piscina' | 'rio' | 'churrasqueira' | 'som_permitido'
   regras text,
+  check_in time,                          -- horário sugerido, informativo — não trava a agenda
+  check_out time,
   whatsapp text not null,
   status status_anuncio not null default 'em_analise',
   motivo_status text,
   verificado_em date,                     -- selo vale 12 meses
   declarou_autorizacao boolean not null default false,
+  termos_aceitos_em timestamptz,          -- aceite dos Termos de Local/Serviços; aprovarEspaco() exige
   visualizacoes int not null default 0,
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
@@ -304,6 +307,10 @@ create table configuracoes (
   dono. A plataforma só divulga e não recebe pagamentos da locação."
 - Admin pode cadastrar espaços próprios sem assinatura, publicação direta
   (`/admin/meus-espacos`).
+- Anúncio só sai de `em_analise` para `publicado` se `declarou_autorizacao` E
+  `termos_aceitos_em` estiverem preenchidos, além do mínimo de fotos (`aprovarEspaco()`
+  em `src/db/queries/admin-espacos.ts` — mesma função usada pelo admin aprovando
+  anúncio de terceiro e pelo admin publicando o próprio em `/admin/meus-espacos`).
 
 ## 6. O que ficou de fora do que o M0 planejava
 
@@ -316,19 +323,8 @@ create table configuracoes (
 - **Cadastro em wizard** (passos separados): o formulário de espaço é uma página só,
   dividida em seções visuais (Sobre o espaço / Localização / Preço e estrutura /
   Descrição / Contato), não um wizard de múltiplas telas.
-- **Horário de check-in/check-out e aceite formal de termos por anúncio**: a tabela
-  `espacos` não tem colunas pra isso hoje; seriam `check_in time`, `check_out time` e
-  `termos_aceitos_em timestamptz` (só gravado quando o dono aceitar os Termos de
-  Local/Serviços no cadastro — depende do item "Dois Termos separados" acima).
 - **Cron do Cloudflare**: nenhum configurado — a expiração de pré-reserva é lazy, não
   um job agendado.
-- **Modal de boas-vindas no primeiro acesso**: dono sem nenhum espaço cadastrado ainda
-  deveria ver um modal com um único botão levando direto pro cadastro do espaço (sem
-  opções irrelevantes). Não existe hoje — quem loga sem espaço só vê a mensagem "Você
-  ainda não cadastrou um espaço" na própria página.
-- **Banner de cookies (LGPD)**: nenhum banner de aceite/recusa na primeira visita ao
-  site público. Decisão deveria ficar em cookie/localStorage do navegador, sem precisar
-  de backend.
 
 ## 7. O que existe e não estava no M0
 
@@ -342,6 +338,14 @@ create table configuracoes (
 - **Pix BR Code gerado localmente**, sem depender só de link de provedor externo.
 - **Opção "Rio"** na estrutura do espaço, ao lado de piscina/churrasqueira/som permitido.
 - **Hero dinâmico** na home (título e ocasião giram, card de destaque usa dados reais).
+- **Modal de boas-vindas**: dono sem nenhum espaço cadastrado vê, em `/painel`, um modal
+  com um único botão direto pro cadastro.
+- **Banner de cookies (LGPD)**: aceitar/recusar na primeira visita ao site público,
+  decisão guardada em `localStorage` (sem backend).
+- **Check-in/check-out e aceite de termos por anúncio**: implementados sem o
+  desdobramento em "Dois Termos separados" que o M0 original previa — o checkbox de
+  aceite no cadastro aponta pro `/termos` único que já existe, não pra um documento de
+  "Termos de Local/Serviços" separado (esse item continua pendente, ver seção 6).
 
 ## 8. Pendências a confirmar
 
