@@ -9,6 +9,8 @@ import { limitePublicacoes } from "@/lib/planos";
 import { origemAtual } from "@/lib/site";
 import { linkCompartilharEspaco } from "@/lib/whatsapp";
 
+import { EspacoAcoesMenu } from "./espaco-acoes-menu";
+
 const ROTULO_STATUS: Record<string, string> = {
   em_analise: "Em análise",
   publicado: "Publicado",
@@ -26,7 +28,9 @@ export default async function MeusEspacosPage() {
     origemAtual(),
   ]);
   const limite = limitePublicacoes(assinatura, hojeCampoGrande());
-  const bateuCota = espacos.length >= limite;
+  // Removido não ocupa mais vaga do plano — é exatamente o ponto de "Deletar".
+  const publicacoesAtivas = espacos.filter((e) => e.status !== "removido").length;
+  const bateuCota = publicacoesAtivas >= limite;
 
   return (
     <div className="space-y-6">
@@ -36,7 +40,7 @@ export default async function MeusEspacosPage() {
           <p className="text-sm text-muted-foreground">
             {limite === 0
               ? "Você ainda não tem um plano assinado."
-              : `${espacos.length} de ${limite} publicação(ões) do seu plano.`}
+              : `${publicacoesAtivas} de ${limite} publicação(ões) do seu plano.`}
           </p>
         </div>
         {bateuCota ? (
@@ -78,9 +82,7 @@ export default async function MeusEspacosPage() {
                     </a>
                   </>
                 )}
-                <Link href={`/painel/espacos/${e.id}`} className="text-sm underline">
-                  Editar
-                </Link>
+                <EspacoAcoesMenu espacoId={e.id} status={e.status} />
               </div>
             </div>
           ))}

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 
 import { type Db, withDb } from "@/db";
 import { assinaturas, espacos, fotos, historico } from "@/db/schema";
@@ -113,6 +113,48 @@ async function atualizarEspacoComDb(db: Db, donoId: string, espacoId: string, da
     .returning();
   if (!atualizado) throw new Error("Espaço não encontrado.");
   return atualizado;
+}
+
+// Pausar/ativar e remover são self-service do próprio dono — sem aprovação
+// de admin, igual ele já criou o anúncio sem aprovação prévia. "Removido" não
+// tem volta por aqui (sem botão de "desfazer remoção"); "pausado" tem.
+export async function pausarEspacoDono(donoId: string, espacoId: string) {
+  return withDb(async (db) => {
+    const [atualizado] = await db
+      .update(espacos)
+      .set({ status: "pausado", atualizadoEm: new Date() })
+      .where(and(eq(espacos.id, espacoId), eq(espacos.donoId, donoId), eq(espacos.status, "publicado")))
+      .returning();
+    if (!atualizado) throw new Error("Só dá para desativar um anúncio publicado.");
+    await db.insert(historico).values({ espacoId, donoId, evento: "anuncio_pausado_pelo_dono" });
+    return atualizado;
+  });
+}
+
+export async function ativarEspacoDono(donoId: string, espacoId: string) {
+  return withDb(async (db) => {
+    const [atualizado] = await db
+      .update(espacos)
+      .set({ status: "publicado", atualizadoEm: new Date() })
+      .where(and(eq(espacos.id, espacoId), eq(espacos.donoId, donoId), eq(espacos.status, "pausado")))
+      .returning();
+    if (!atualizado) throw new Error("Só dá para ativar um anúncio desativado.");
+    await db.insert(historico).values({ espacoId, donoId, evento: "anuncio_ativado_pelo_dono" });
+    return atualizado;
+  });
+}
+
+export async function removerEspacoDono(donoId: string, espacoId: string) {
+  return withDb(async (db) => {
+    const [atualizado] = await db
+      .update(espacos)
+      .set({ status: "removido", atualizadoEm: new Date() })
+      .where(and(eq(espacos.id, espacoId), eq(espacos.donoId, donoId), ne(espacos.status, "removido")))
+      .returning();
+    if (!atualizado) throw new Error("Esse anúncio já foi removido.");
+    await db.insert(historico).values({ espacoId, donoId, evento: "anuncio_removido_pelo_dono" });
+    return atualizado;
+  });
 }
 
 export async function listarEspacosDoDono(donoId: string) {
