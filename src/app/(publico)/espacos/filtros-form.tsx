@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -67,22 +68,27 @@ export function FiltrosForm({
         />
       </div>
 
-      <div className="flex flex-wrap gap-4">
-        {ESTRUTURA_OPCOES.map((opcao) => (
-          <label key={opcao.value} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="estrutura"
-              value={opcao.value}
-              defaultChecked={estrutura.includes(opcao.value)}
-            />
-            {opcao.label}
-          </label>
-        ))}
+      <div className="space-y-2">
+        <Label>Estrutura</Label>
+        <div className="flex flex-wrap items-center gap-4 py-2">
+          {ESTRUTURA_OPCOES.map((opcao) => (
+            <label key={opcao.value} className="flex items-center gap-2 text-sm">
+              <Checkbox name="estrutura" value={opcao.value} defaultChecked={estrutura.includes(opcao.value)} />
+              {opcao.label}
+            </label>
+          ))}
+        </div>
       </div>
 
-      <Button type="submit">Filtrar</Button>
-      <LocalizacaoBotao temLocalizacao={lat !== undefined && lng !== undefined} />
+      <div className="space-y-2">
+        <Label className="invisible">Filtrar</Label>
+        <Button type="submit">Filtrar</Button>
+      </div>
+
+      <div className="space-y-2">
+        <Label className="invisible">Localização</Label>
+        <LocalizacaoBotao temLocalizacao={lat !== undefined && lng !== undefined} />
+      </div>
     </form>
   );
 }
