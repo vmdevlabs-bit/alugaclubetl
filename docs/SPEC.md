@@ -359,7 +359,50 @@ create table configuracoes (
   depois que esse cadastro é salvo — continuam na tela de edição (`/painel/espacos/[id]`),
   que abre em seguida e segue sendo a página única de sempre (sem wizard).
 
-## 8. Pendências a confirmar
+## 8. Área financeira do dono — entradas e despesas (proposto, não implementado)
+
+Controle do próprio negócio do dono (o que ele fatura alugando o espaço, o que ele gasta
+mantendo) — diferente do `/admin/financeiro` que já existe, que é a visão do **admin da
+plataforma** sobre assinaturas/pagamentos de todos os donos (MRR, inadimplência). Pra não
+confundir os dois, essa tela nova fica em `/painel/financas`.
+
+- **Tabela única** `lancamentos_financeiros`, no mesmo padrão de `reservas` (um `status`
+  que muda o comportamento) e `historico` (um `evento` que discrimina o tipo) — em vez de
+  uma tabela por tipo (receitas/despesas separadas):
+  ```sql
+  create type tipo_lancamento as enum ('entrada','saida');
+  create type origem_lancamento as enum ('manual','reserva');
+
+  create table lancamentos_financeiros (
+    id uuid primary key default gen_random_uuid(),
+    dono_id uuid not null references perfis(id),
+    espaco_id uuid references espacos(id) on delete cascade,  -- null = "Geral", sem espaço específico
+    reserva_id uuid references reservas(id),                  -- só quando origem = 'reserva'
+    tipo tipo_lancamento not null,
+    origem origem_lancamento not null default 'manual',
+    categoria text,
+    valor numeric(10,2) not null,
+    data date not null,
+    descricao text,
+    criado_em timestamptz not null default now()
+  );
+  -- Uma reserva só pode virar lançamento uma vez (evita duplicar receita se o dono
+  -- confirmar duas vezes por engano).
+  create unique index lancamentos_reserva_unica on lancamentos_financeiros (reserva_id)
+    where reserva_id is not null;
+  ```
+- **Entrada**: lançamento manual (tipo, espaço, valor, data, descrição) OU, quando o dono
+  marca uma reserva como concluída, o sistema pergunta "essa reserva virou receita?" e
+  sugere o valor já cadastrado em `reservas.valor` (ajustável antes de confirmar) — vira
+  um lançamento com `origem = 'reserva'` e `reserva_id` preenchido.
+- **Despesa**: sempre manual — não existe nenhuma fonte automática de despesa no sistema.
+- **Resumo por mês e por espaço**: receita (soma de entradas), despesas (soma de saídas)
+  e saldo (receita − despesas), com um seletor de espaço igual ao resto do painel
+  (`SeletorEspaco`) e uma opção "Todos" que soma os espaços do dono.
+- **Exclusivo do plano Plus/Pro** — mesma regra de acesso de `temAcessoCompleto()` que já
+  gateia agenda e o financeiro atual (histórico de pagamento da assinatura).
+
+## 9. Pendências a confirmar
 
 - Nome de domínio `.com.br` e quando migrar do subdomínio do Workers.
 - Rodapé: qual razão social/CNPJ exibir (pessoa física/MEI hoje, ou já nasce com CNPJ)?
