@@ -90,6 +90,43 @@ function reservaEstaAtiva(status: string, expiraEm: Date | null) {
 // Leitura sempre liberada (inclusive após virar Básico: "agenda fica só para
 // leitura", os dados de quando foi Completo continuam visíveis). Só a
 // escrita (bloquear, transformar, editar) é bloqueada por podeEditar.
+// Únicas do resumo do painel (seção 9 do SPEC) que somam TODOS os espaços do
+// dono de uma vez — o resto do painel sempre trabalha um espaço por vez.
+export async function contarInteressesPendentesDoDono(donoId: string) {
+  return withDb(async (db) => {
+    const [linha] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(interesses)
+      .innerJoin(espacos, eq(espacos.id, interesses.espacoId))
+      .where(
+        and(
+          eq(espacos.donoId, donoId),
+          sql`not exists (select 1 from ${reservas} where ${reservas.interesseId} = ${interesses.id})`,
+        ),
+      );
+    return linha?.total ?? 0;
+  });
+}
+
+export async function proximaReservaConfirmadaDoDono(donoId: string) {
+  return withDb(async (db) => {
+    const [linha] = await db
+      .select({ data: reservas.data, espacoNome: espacos.nome })
+      .from(reservas)
+      .innerJoin(espacos, eq(espacos.id, reservas.espacoId))
+      .where(
+        and(
+          eq(espacos.donoId, donoId),
+          eq(reservas.status, "confirmada"),
+          gte(reservas.data, hojeCampoGrande()),
+        ),
+      )
+      .orderBy(asc(reservas.data))
+      .limit(1);
+    return linha ?? null;
+  });
+}
+
 export async function listarReservasDoMes(donoId: string, espacoId: string, ano: number, mes: number) {
   return withDb(async (db) => {
     if (!(await verificarEspacoDoDono(db, donoId, espacoId))) return { reservas: [], podeEditar: false };

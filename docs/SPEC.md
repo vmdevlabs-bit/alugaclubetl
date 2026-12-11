@@ -346,6 +346,11 @@ create table configuracoes (
   desdobramento em "Dois Termos separados" que o M0 original previa — o checkbox de
   aceite no cadastro aponta pro `/termos` único que já existe, não pra um documento de
   "Termos de Local/Serviços" separado (esse item continua pendente, ver seção 6).
+- **Resumo inicial do painel** (`/painel/page.tsx`): cards de KPI (Espaços por status,
+  Interesses pendentes, Próxima reserva confirmada, Plano atual — as únicas queries do
+  painel que somam todos os espaços do dono de uma vez, em vez de um por vez via
+  `SeletorEspaco`) e um grid de atalhos com ícone pras seções do menu, só quando o dono
+  já tem pelo menos um espaço (sem espaço nenhum, continua mostrando `BoasVindasModal`).
 - **Cadastro em wizard** (`EspacoFormWizard`, só em `/painel/espacos/novo`): 4 passos
   (Sobre o espaço → Estrutura → Regras e horários → Contato e revisão), indicador de
   progresso e "Voltar"/"Próximo" fixos, "Próximo" só avança com os campos obrigatórios
@@ -362,20 +367,3 @@ create table configuracoes (
   destaques já resolve o suficiente por enquanto?
 - Horário comercial fixo pro campo de futebol society (hoje não tem — início/fim livres,
   só valida fim > início, aceitando `24:00` como "até meia-noite").
-
-## 9. Painel do dono — resumo inicial (proposto, não implementado)
-
-Hoje `/painel/page.tsx` só mostra "Bem-vindo" + um botão pra "Meus espaços", mesmo quando o
-dono já tem espaço e atividade. Duas melhorias propostas pra essa tela:
-
-- **Cards de KPI no topo**: Espaços (total ativo, com contagem publicado/em análise/pausado),
-  Interesses pendentes (interesse sem reserva associada ainda, somado entre todos os espaços
-  do dono), Próxima reserva confirmada (menor `data` com `status = 'confirmada'` e
-  `data >= hoje`, entre todos os espaços) e Plano atual (nome do plano efetivo + quantas
-  publicações da cota já estão em uso). Precisa de uma query nova que agregue por `dono_id`
-  em vez de por `espaco_id` — o resto do painel (interesses, agenda, reservas) sempre
-  trabalha um espaço de cada vez via `SeletorEspaco`; esse resumo seria o único lugar
-  somando todos os espaços do dono de uma vez.
-- **Grid de atalhos com ícone**: um card grande por seção do menu (Meus espaços, Interesses,
-  Agenda, Reservas, Meu plano), cada um com ícone + título + uma frase curta — reforça a
-  navegação no mobile, onde o menu do topo fica escondido atrás do `MobileNavMenu`.
