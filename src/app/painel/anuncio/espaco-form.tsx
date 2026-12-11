@@ -22,6 +22,7 @@ const TIPOS = [
   { value: "rancho", label: "Rancho" },
   { value: "clube", label: "Clube" },
   { value: "salao", label: "Salão com piscina" },
+  { value: "campo_society", label: "Campo de futebol society" },
 ];
 
 type EspacoPrefill = Awaited<ReturnType<typeof getEspacoDoDonoPorId>>;

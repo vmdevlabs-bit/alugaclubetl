@@ -10,6 +10,8 @@ export const LIMITE_INTERESSES_POR_TELEFONE_DIA = 3;
 export type NovoInteresse = {
   espacoId: string;
   dataDesejada: string;
+  horaInicio?: string;
+  horaFim?: string;
   pessoas: number;
   tipoEvento?: string;
   nome: string;

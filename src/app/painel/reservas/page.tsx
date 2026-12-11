@@ -67,7 +67,10 @@ export default async function ReservasPage({
               className="block rounded-lg border p-3 hover:bg-muted"
             >
               <p className="font-medium">
-                {formatarDataPtBr(r.data)} · {ROTULO_STATUS[r.status] ?? r.status}
+                {formatarDataPtBr(r.data)}
+                {r.horaInicio && r.horaFim ? ` · ${r.horaInicio.slice(0, 5)} às ${r.horaFim.slice(0, 5)}` : ""}
+                {" · "}
+                {ROTULO_STATUS[r.status] ?? r.status}
               </p>
               {r.clienteNome && (
                 <p className="text-sm text-muted-foreground">

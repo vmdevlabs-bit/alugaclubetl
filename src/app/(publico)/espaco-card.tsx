@@ -10,6 +10,7 @@ const TIPO_LABEL: Record<string, string> = {
   rancho: "Rancho",
   clube: "Clube",
   salao: "Salão com piscina",
+  campo_society: "Campo de futebol society",
 };
 
 const ESTRUTURA_ICONE: Record<string, typeof Waves> = {

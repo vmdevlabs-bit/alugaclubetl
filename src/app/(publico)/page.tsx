@@ -4,9 +4,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { listarDestaques } from "@/db/queries/publico";
 
 import { EspacoCard } from "./espaco-card";
-import { EspacoMockup } from "./espaco-mockup";
+import { HeroCardDeck } from "./hero-card-deck";
+import { RotatingText } from "./rotating-text";
 
 export const dynamic = "force-dynamic";
+
+// Frase inteira (artigo + substantivo + adjetivo) troca junto — "certo"
+// concorda em gênero com a palavra, por isso não dá pra girar só o
+// substantivo mantendo "certo" fixo ("Aluga chácara certo" tá errado).
+const TIPOS_ESPACO = ["a chácara certa", "o rancho certo", "o clube certo", "o campo certo"];
+const OCASIOES = ["evento", "lazer", "festa"];
 
 const TIPOS_TICKER = [
   "Chácara",
@@ -45,11 +52,15 @@ export default async function HomePage() {
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div className="space-y-6">
             <h1 className="text-4xl leading-[1.05] font-black tracking-tight sm:text-6xl">
-              Ache a chácara certa pra sua festa em Três Lagoas
+              <span className="sr-only">Aluga a chácara certa pra festa em Três Lagoas</span>
+              <span aria-hidden>
+                Aluga <RotatingText options={TIPOS_ESPACO} intervalMs={3200} /> pra{" "}
+                <RotatingText options={OCASIOES} intervalMs={2600} /> em Três Lagoas
+              </span>
             </h1>
             <p className="max-w-md text-lg text-muted-foreground">
-              Chácaras, ranchos e clubes com piscina, com fotos, estrutura e contato direto com o dono pelo
-              WhatsApp — sem taxa pra quem procura.
+              Chácaras, ranchos, clubes e campos de futebol society, com fotos, estrutura e contato direto
+              com o dono pelo WhatsApp — sem taxa pra quem procura.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/espacos" className={buttonVariants({ size: "lg" })}>
@@ -60,7 +71,15 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
-          <EspacoMockup />
+          <HeroCardDeck
+            destaques={destaques.map((d) => ({
+              nome: d.nome,
+              bairro: d.bairro,
+              precoAPartir: d.precoAPartir,
+              verificado: d.verificado,
+              novo: d.novo,
+            }))}
+          />
         </div>
       </section>
 

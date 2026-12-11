@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { formatarDataPtBr } from "@/lib/datas";
+import { dataCampoGrande, formatarDataPtBr } from "@/lib/datas";
 import { linkRespostaInteresse } from "@/lib/whatsapp";
 
 import { transformarInteresseEmReserva } from "./actions";
@@ -12,6 +12,8 @@ import { transformarInteresseEmReserva } from "./actions";
 type Interesse = {
   id: string;
   dataDesejada: string;
+  horaInicio: string | null;
+  horaFim: string | null;
   pessoas: number;
   tipoEvento: string | null;
   nome: string;
@@ -39,14 +41,21 @@ export function InteressesLista({
       {interesses.map((interesse) => (
         <div key={interesse.id} className="space-y-1 rounded-lg border p-4">
           <p className="font-medium">
-            {interesse.nome} · {formatarDataPtBr(interesse.dataDesejada)} · {interesse.pessoas} pessoas
+            {interesse.nome} · {formatarDataPtBr(interesse.dataDesejada)}
+            {interesse.horaInicio && interesse.horaFim && (
+              <> · {interesse.horaInicio.slice(0, 5)} às {interesse.horaFim.slice(0, 5)}</>
+            )}{" "}
+            · {interesse.pessoas} pessoas
           </p>
           {interesse.tipoEvento && (
             <p className="text-sm text-muted-foreground">Evento: {interesse.tipoEvento}</p>
           )}
           {interesse.mensagem && <p className="text-sm">{interesse.mensagem}</p>}
           <p className="text-xs text-muted-foreground">
-            Recebido em {interesse.criadoEm.toLocaleDateString("pt-BR")}
+            {/* toLocaleDateString sem fuso fixo dá resultado diferente no
+                servidor (UTC) e no navegador — causava erro de hidratação
+                perto da virada do dia. */}
+            Recebido em {formatarDataPtBr(dataCampoGrande(interesse.criadoEm))}
           </p>
           <div className="flex gap-3 pt-2">
             <a
@@ -54,6 +63,8 @@ export function InteressesLista({
                 telefoneInteressado: interesse.telefone,
                 nomeInteressado: interesse.nome,
                 dataDesejada: interesse.dataDesejada,
+                horaInicio: interesse.horaInicio,
+                horaFim: interesse.horaFim,
               })}
               target="_blank"
               rel="noreferrer"

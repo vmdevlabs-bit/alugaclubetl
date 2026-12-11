@@ -14,7 +14,7 @@ export default async function InteressePage({ params }: { params: Promise<{ slug
   return (
     <div className="mx-auto max-w-sm space-y-4 p-6">
       <h1 className="text-xl font-semibold">Tenho interesse em {espaco.nome}</h1>
-      <InteresseForm slug={slug} />
+      <InteresseForm slug={slug} tipo={espaco.tipo} />
     </div>
   );
 }

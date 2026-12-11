@@ -12,9 +12,11 @@ export async function bloquearDataAction(_prevState: unknown, formData: FormData
   const data = String(formData.get("data") ?? "");
   const espacoId = String(formData.get("espacoId") ?? "");
   const observacoes = String(formData.get("observacoes") ?? "").trim() || undefined;
+  const horaInicio = String(formData.get("horaInicio") ?? "").trim() || undefined;
+  const horaFim = String(formData.get("horaFim") ?? "").trim() || undefined;
 
   try {
-    await bloquearData(usuario.id, espacoId, data, observacoes);
+    await bloquearData(usuario.id, espacoId, data, observacoes, horaInicio, horaFim);
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Não foi possível bloquear a data." };
   }

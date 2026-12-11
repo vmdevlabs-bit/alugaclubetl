@@ -4,17 +4,20 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 
+import { SiteBrand } from "./site-brand";
+
 export default function PublicoLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 border-b border-border/70 bg-background/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
-          <Link href="/" className="text-lg font-black tracking-tight">
-            Aluga Clube <span className="text-primary">TL</span>
-          </Link>
+          <SiteBrand />
           <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground sm:flex">
             <Link href="/espacos" className="hover:text-foreground">
               Espaços
+            </Link>
+            <Link href="/aluga-campo" className="hover:text-foreground">
+              Aluga Campo
             </Link>
             <Link href="/termos" className="hover:text-foreground">
               Termos
@@ -38,6 +41,12 @@ export default function PublicoLayout({ children }: { children: React.ReactNode 
               <nav className="absolute top-full right-0 mt-2 flex w-40 flex-col gap-1 rounded-md border bg-popover p-2 text-sm font-medium shadow-md">
                 <Link href="/espacos" className="rounded px-2 py-1.5 text-popover-foreground hover:bg-accent">
                   Espaços
+                </Link>
+                <Link
+                  href="/aluga-campo"
+                  className="rounded px-2 py-1.5 text-popover-foreground hover:bg-accent"
+                >
+                  Aluga Campo
                 </Link>
                 <Link href="/termos" className="rounded px-2 py-1.5 text-popover-foreground hover:bg-accent">
                   Termos

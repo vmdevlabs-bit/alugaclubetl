@@ -26,6 +26,8 @@ const STATUS = [
 type Reserva = {
   id: string;
   data: string;
+  horaInicio: string | null;
+  horaFim: string | null;
   status: string;
   clienteNome: string | null;
   clienteTelefone: string | null;
@@ -40,6 +42,7 @@ type Reserva = {
 
 export function ReservaForm({ reserva, podeEditar }: { reserva: Reserva; podeEditar: boolean }) {
   const [state, formAction, pending] = useActionState(salvarReserva, undefined);
+  const ehCampo = reserva.horaInicio !== null;
 
   return (
     <form action={formAction} className="space-y-4 rounded-lg border p-4">
@@ -47,7 +50,10 @@ export function ReservaForm({ reserva, podeEditar }: { reserva: Reserva; podeEdi
       <fieldset disabled={!podeEditar} className="space-y-4">
 
       <div>
-        <p className="font-medium">{reserva.data}</p>
+        <p className="font-medium">
+          {reserva.data}
+          {ehCampo ? ` · ${reserva.horaInicio!.slice(0, 5)} às ${reserva.horaFim!.slice(0, 5)}` : ""}
+        </p>
         {reserva.clienteNome && (
           <p className="text-sm text-muted-foreground">
             {reserva.clienteNome} · {reserva.clienteTelefone} · {reserva.pessoas ?? "?"} pessoas
@@ -55,6 +61,19 @@ export function ReservaForm({ reserva, podeEditar }: { reserva: Reserva; podeEdi
           </p>
         )}
       </div>
+
+      {ehCampo && (
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="horaInicio">Início</Label>
+            <Input id="horaInicio" name="horaInicio" type="time" defaultValue={reserva.horaInicio ?? ""} required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="horaFim">Fim</Label>
+            <Input id="horaFim" name="horaFim" type="time" defaultValue={reserva.horaFim ?? ""} required />
+          </div>
+        </div>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor="status">Situação</Label>

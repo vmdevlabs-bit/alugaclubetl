@@ -16,6 +16,7 @@ const TIPO_LABEL: Record<string, string> = {
   rancho: "Rancho",
   clube: "Clube",
   salao: "Salão com piscina",
+  campo_society: "Campo de futebol society",
 };
 
 export type EspacoDetalheDados = {
@@ -66,7 +67,10 @@ export async function EspacoDetalhe({
           {TIPO_LABEL[espaco.tipo] ?? espaco.tipo} · {espaco.bairro} · até {espaco.capacidade} pessoas
         </p>
         {espaco.precoAPartir && (
-          <p className="mt-1 font-medium">A partir de R$ {espaco.precoAPartir} (valor informativo)</p>
+          <p className="mt-1 font-medium">
+            A partir de R$ {espaco.precoAPartir}
+            {espaco.tipo === "campo_society" ? "/hora" : ""} (valor informativo)
+          </p>
         )}
       </div>
 
@@ -97,10 +101,16 @@ export async function EspacoDetalhe({
 
       <div>
         <h2 className="font-medium">Datas livres</h2>
-        {temAcessoCompleto(
-          { plano: espaco.plano, status: espaco.statusAssinatura, proximaCobranca: espaco.proximaCobranca },
-          hojeCampoGrande(),
-        ) ? (
+        {espaco.tipo === "campo_society" ? (
+          // Campo reserva por horário, não por dia inteiro — o calendário de
+          // "dia livre/ocupado" induziria a erro (um jogo às 19h deixaria o
+          // dia inteiro parecendo ocupado). Sem widget de horário público
+          // por enquanto: o dono confirma a disponibilidade pelo WhatsApp.
+          <p className="text-muted-foreground">Consulte os horários disponíveis com o dono.</p>
+        ) : temAcessoCompleto(
+            { plano: espaco.plano, status: espaco.statusAssinatura, proximaCobranca: espaco.proximaCobranca },
+            hojeCampoGrande(),
+          ) ? (
           <CalendarioPublico datasOcupadas={datasOcupadas ?? []} />
         ) : (
           <p className="text-muted-foreground">Consulte a data com o dono.</p>

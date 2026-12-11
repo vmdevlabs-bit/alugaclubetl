@@ -6,9 +6,19 @@ import { criarInteresse } from "@/db/queries/interesses";
 import { getEspacoPublicadoPorSlug, getWhatsappDoEspacoPublicado } from "@/db/queries/publico";
 import { linkInteresseWhatsapp } from "@/lib/whatsapp";
 
+const horarioOpcional = z
+  .string()
+  .trim()
+  .transform((v) => (v === "" ? undefined : v))
+  .optional();
+
 const interesseSchema = z.object({
   slug: z.string(),
   dataDesejada: z.iso.date("Informe uma data válida"),
+  // Só preenchido pra campo de futebol society — validado abaixo depois de
+  // sabermos o tipo do espaço (o schema não sabe disso sozinho).
+  horaInicio: horarioOpcional,
+  horaFim: horarioOpcional,
   pessoas: z.coerce.number().int().positive("Informe o número de pessoas"),
   tipoEvento: z
     .string()
@@ -45,10 +55,24 @@ export async function enviarInteresse(_prevState: unknown, formData: FormData) {
     return { erro: "Espaço não encontrado." };
   }
 
+  if (espaco.tipo === "campo_society" && (!parsed.data.horaInicio || !parsed.data.horaFim)) {
+    return { erro: "Informe o horário desejado." };
+  }
+  if (
+    parsed.data.horaInicio &&
+    parsed.data.horaFim &&
+    parsed.data.horaFim !== "24:00" &&
+    parsed.data.horaFim <= parsed.data.horaInicio
+  ) {
+    return { erro: "O horário de fim precisa ser depois do início." };
+  }
+
   try {
     await criarInteresse({
       espacoId: espaco.id,
       dataDesejada: parsed.data.dataDesejada,
+      horaInicio: parsed.data.horaInicio,
+      horaFim: parsed.data.horaFim,
       pessoas: parsed.data.pessoas,
       tipoEvento: parsed.data.tipoEvento,
       nome: parsed.data.nome,
@@ -68,6 +92,8 @@ export async function enviarInteresse(_prevState: unknown, formData: FormData) {
     whatsappDono,
     nome: parsed.data.nome,
     dataDesejada: parsed.data.dataDesejada,
+    horaInicio: parsed.data.horaInicio,
+    horaFim: parsed.data.horaFim,
     pessoas: parsed.data.pessoas,
     tipoEvento: parsed.data.tipoEvento,
   });

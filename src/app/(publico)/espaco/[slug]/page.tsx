@@ -30,7 +30,11 @@ export default async function EspacoPage({ params }: { params: Promise<{ slug: s
   };
   const hoje = hojeCampoGrande();
   const temAcesso = temAcessoCompleto(assinatura, hoje);
-  const datasOcupadas = temAcesso ? await listarDatasOcupadasPublico(espaco.id) : undefined;
+  // Campo não mostra o calendário público (reserva por horário, não por
+  // dia) — ver EspacoDetalhe. Sem isso daria pra achar que buscar as datas
+  // ocupadas aqui adianta alguma coisa.
+  const datasOcupadas =
+    temAcesso && espaco.tipo !== "campo_society" ? await listarDatasOcupadasPublico(espaco.id) : undefined;
   const liberaInventario = temInventario(assinatura, hoje);
 
   return (

@@ -12,8 +12,8 @@ import {
   pgSchema,
   pgTable,
   text,
+  time,
   timestamp,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -25,7 +25,13 @@ export const authUsers = authSchema.table("users", {
   email: text("email"),
 });
 
-export const tipoEspaco = pgEnum("tipo_espaco", ["chacara", "rancho", "clube", "salao"]);
+export const tipoEspaco = pgEnum("tipo_espaco", [
+  "chacara",
+  "rancho",
+  "clube",
+  "salao",
+  "campo_society",
+]);
 export const statusAnuncio = pgEnum("status_anuncio", [
   "em_analise",
   "publicado",
@@ -139,6 +145,10 @@ export const interesses = pgTable(
       .notNull()
       .references(() => espacos.id, { onDelete: "cascade" }),
     dataDesejada: date("data_desejada").notNull(),
+    // só preenchido quando o espaço é campo_society — demais tipos reservam
+    // o dia inteiro e não usam horário.
+    horaInicio: time("hora_inicio"),
+    horaFim: time("hora_fim"),
     pessoas: integer("pessoas").notNull(),
     tipoEvento: text("tipo_evento"),
     nome: text("nome").notNull(),
@@ -162,6 +172,9 @@ export const reservas = pgTable(
       .references(() => espacos.id, { onDelete: "cascade" }),
     interesseId: uuid("interesse_id").references(() => interesses.id),
     data: date("data").notNull(),
+    // idem interesses.horaInicio/horaFim — só preenchido pra campo_society.
+    horaInicio: time("hora_inicio"),
+    horaFim: time("hora_fim"),
     status: statusReserva("status").notNull().default("pre_reserva"),
     clienteNome: text("cliente_nome"),
     clienteTelefone: text("cliente_telefone"),
@@ -176,12 +189,14 @@ export const reservas = pgTable(
     expiraEm: timestamp("expira_em", { withTimezone: true }),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [
-    // uma data só pode ter uma reserva confirmada ou bloqueio
-    uniqueIndex("reservas_data_unica")
-      .on(table.espacoId, table.data)
-      .where(sql`${table.status} in ('confirmada','bloqueada')`),
-  ],
+  // Trava de sobreposição real (constraint `reservas_sem_sobreposicao`,
+  // EXCLUDE USING gist com btree_gist) aplicada fora do Drizzle via SQL cru
+  // — mesmo padrão já usado pro trigger de auth.users. Ela por si só cobre
+  // o antigo "uma reserva confirmada/bloqueada por dia": uma linha sem
+  // horário vira o intervalo [00:00,24:00) do dia inteiro, então chácara/
+  // rancho/clube/salão (hora_inicio/hora_fim sempre nulos) continuam
+  // travando o dia inteiro como antes; campo_society (sempre com horário)
+  // só trava o intervalo marcado.
 ).enableRLS();
 
 export const assinaturas = pgTable(

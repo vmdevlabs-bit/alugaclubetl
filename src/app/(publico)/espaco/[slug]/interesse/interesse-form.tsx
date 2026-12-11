@@ -10,7 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { enviarInteresse } from "./actions";
 
-export function InteresseForm({ slug }: { slug: string }) {
+export function InteresseForm({ slug, tipo }: { slug: string; tipo: string }) {
+  const ehCampo = tipo === "campo_society";
   const [state, formAction, pending] = useActionState(enviarInteresse, undefined);
 
   if (state?.sucesso) {
@@ -32,6 +33,18 @@ export function InteresseForm({ slug }: { slug: string }) {
         <Label htmlFor="dataDesejada">Data desejada</Label>
         <Input id="dataDesejada" name="dataDesejada" type="date" required />
       </div>
+      {ehCampo && (
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="horaInicio">Horário de início</Label>
+            <Input id="horaInicio" name="horaInicio" type="time" required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="horaFim">Horário de fim</Label>
+            <Input id="horaFim" name="horaFim" type="time" required />
+          </div>
+        </div>
+      )}
       <div className="space-y-2">
         <Label htmlFor="pessoas">Número de pessoas</Label>
         <Input id="pessoas" name="pessoas" type="number" min={1} required />

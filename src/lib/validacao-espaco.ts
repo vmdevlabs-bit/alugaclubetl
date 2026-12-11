@@ -4,7 +4,7 @@ import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 
 export const espacoSchema = z.object({
   nome: z.string().trim().min(2, "Informe o nome do espaço"),
-  tipo: z.enum(["chacara", "rancho", "clube", "salao"]),
+  tipo: z.enum(["chacara", "rancho", "clube", "salao", "campo_society"]),
   bairro: z.string().trim().min(2, "Informe o bairro"),
   endereco: z.string().trim().min(5, "Informe o endereço completo"),
   capacidade: z.coerce.number().int().positive("Informe a capacidade"),

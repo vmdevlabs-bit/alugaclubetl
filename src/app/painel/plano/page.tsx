@@ -3,36 +3,53 @@ import { redirect } from "next/navigation";
 
 import { cn } from "cn";
 import { getPlanoDoDono } from "@/db/queries/pagamentos";
+import { listarEspacosDoDono } from "@/db/queries/espacos";
 import { getUsuarioAtual } from "@/lib/auth";
 import { dataCampoGrande, formatarDataPtBr, hojeCampoGrande } from "@/lib/datas";
 import { diasDeAtraso, planoEfetivo, precoDoPlano } from "@/lib/planos";
 
 import { PlanoAcoes } from "./plano-acoes";
 
-const PLANOS = [
-  {
-    id: "basico" as const,
-    nome: "Básico",
-    recursos: ["Publica seu espaço no site", "Recebe o interesse direto no WhatsApp", "1 publicação"],
-  },
-  {
-    id: "plus" as const,
-    nome: "Plus",
-    maisPopular: true,
-    recursos: ["Tudo do Básico", "Agenda de reservas", "Controle financeiro das reservas", "2 publicações"],
-  },
-  {
-    id: "pro" as const,
-    nome: "Pro",
-    recursos: ["Tudo do Plus", "Inventário do espaço", "5 publicações"],
-  },
-];
+// Agenda por dia (chácara/rancho/clube/salão) e por horário (campo) são o
+// mesmo recurso do Plus/Pro por baixo — só o texto muda pra refletir o que
+// o dono realmente ganha, sem prometer calendário de dia inteiro pra quem
+// reserva por hora.
+function planos(temCampo: boolean) {
+  return [
+    {
+      id: "basico" as const,
+      nome: "Básico",
+      recursos: ["Publica seu espaço no site", "Recebe o interesse direto no WhatsApp", "1 publicação"],
+    },
+    {
+      id: "plus" as const,
+      nome: "Plus",
+      maisPopular: true,
+      recursos: [
+        "Tudo do Básico",
+        temCampo ? "Agenda por horário" : "Agenda de reservas",
+        "Controle financeiro das reservas",
+        "2 publicações",
+      ],
+    },
+    {
+      id: "pro" as const,
+      nome: "Pro",
+      recursos: ["Tudo do Plus", "Inventário do espaço", "5 publicações"],
+    },
+  ];
+}
 
 export default async function PlanoPage() {
   const usuario = await getUsuarioAtual();
   if (!usuario) redirect("/login?next=/painel/plano");
 
-  const { assinatura, pagamentos } = await getPlanoDoDono(usuario.id);
+  const [{ assinatura, pagamentos }, espacosDoDono] = await Promise.all([
+    getPlanoDoDono(usuario.id),
+    listarEspacosDoDono(usuario.id),
+  ]);
+  const temCampo = espacosDoDono.some((e) => e.tipo === "campo_society");
+  const PLANOS = planos(temCampo);
   const hoje = hojeCampoGrande();
   // null (nunca assinou nada) é diferente de "Básico" — não marca nenhum card
   // como atual nesse caso, mesmo o Básico sendo o fallback de planoEfetivo.

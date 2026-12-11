@@ -103,6 +103,7 @@ export async function listarEspacosDoDono(donoId: string) {
         id: espacos.id,
         slug: espacos.slug,
         nome: espacos.nome,
+        tipo: espacos.tipo,
         bairro: espacos.bairro,
         status: espacos.status,
         criadoEm: espacos.criadoEm,

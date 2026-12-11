@@ -47,3 +47,6 @@ next-env.d.ts
 .wrangler
 .dev.vars*
 !.dev.vars.example
+
+# fotos de referência/estoque, não fazem parte do app
+/imagens/

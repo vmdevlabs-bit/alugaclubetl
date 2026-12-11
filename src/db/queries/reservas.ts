@@ -141,16 +141,35 @@ export async function getReserva(donoId: string, reservaId: string) {
   });
 }
 
-export async function bloquearData(donoId: string, espacoId: string, data: string, observacoes?: string) {
+// '24:00' é o valor que o Postgres aceita pra "até meia-noite" (comum em
+// campo de futebol society) — date + time '24:00' soma certo pro dia
+// seguinte, então fim > início só não vale nesse caso especial.
+function validarHorario(horaInicio?: string, horaFim?: string) {
+  if (!horaInicio && !horaFim) return;
+  if (!horaInicio || !horaFim) throw new Error("Informe início e fim do horário.");
+  if (horaFim !== "24:00" && horaFim <= horaInicio) {
+    throw new Error("O horário de fim precisa ser depois do início.");
+  }
+}
+
+export async function bloquearData(
+  donoId: string,
+  espacoId: string,
+  data: string,
+  observacoes?: string,
+  horaInicio?: string,
+  horaFim?: string,
+) {
   return withDb(async (db) => {
     if (!(await verificarEspacoDoDono(db, donoId, espacoId))) throw new SemEspacoError();
     const assinatura = await getAssinaturaDoDono(db, donoId);
     if (!podeEditarAgenda(assinatura)) throw new SemPlanoCompletoError();
+    validarHorario(horaInicio, horaFim);
 
     try {
       const [reserva] = await db
         .insert(reservas)
-        .values({ espacoId, data, status: "bloqueada", observacoes })
+        .values({ espacoId, data, status: "bloqueada", observacoes, horaInicio, horaFim })
         .returning();
 
       await db.insert(historico).values({
@@ -162,7 +181,7 @@ export async function bloquearData(donoId: string, espacoId: string, data: strin
 
       return reserva;
     } catch (e) {
-      if (violacaoDeUnicidade(e)) throw new Error("Essa data já está reservada ou bloqueada.");
+      if (violacaoDeUnicidade(e)) throw new Error("Esse dia/horário já está reservado ou bloqueado.");
       throw e;
     }
   });
@@ -207,6 +226,8 @@ export async function transformarEmReserva(donoId: string, interesseId: string) 
           espacoId: interesse.espacoId,
           interesseId: interesse.id,
           data: interesse.dataDesejada,
+          horaInicio: interesse.horaInicio,
+          horaFim: interesse.horaFim,
           status: "pre_reserva",
           clienteNome: interesse.nome,
           clienteTelefone: interesse.telefone,
@@ -225,7 +246,7 @@ export async function transformarEmReserva(donoId: string, interesseId: string) 
 
       return reserva;
     } catch (e) {
-      if (violacaoDeUnicidade(e)) throw new Error("Essa data já está reservada ou bloqueada.");
+      if (violacaoDeUnicidade(e)) throw new Error("Esse dia/horário já está reservado ou bloqueado.");
       throw e;
     }
   });
@@ -237,6 +258,8 @@ export type AtualizacaoReserva = {
   sinal?: string;
   vencimentoSaldo?: string;
   observacoes?: string;
+  horaInicio?: string;
+  horaFim?: string;
 };
 
 export async function atualizarReserva(donoId: string, reservaId: string, dados: AtualizacaoReserva) {
@@ -251,6 +274,7 @@ export async function atualizarReserva(donoId: string, reservaId: string, dados:
 
     const assinatura = await getAssinaturaDoDono(db, donoId);
     if (!podeEditarAgenda(assinatura)) throw new SemPlanoCompletoError();
+    validarHorario(dados.horaInicio, dados.horaFim);
 
     const valor = dados.valor !== undefined ? Number(dados.valor) : undefined;
     const sinal = dados.sinal !== undefined ? Number(dados.sinal) : undefined;
@@ -277,7 +301,7 @@ export async function atualizarReserva(donoId: string, reservaId: string, dados:
 
       return atualizada;
     } catch (e) {
-      if (violacaoDeUnicidade(e)) throw new Error("Essa data já está reservada ou bloqueada.");
+      if (violacaoDeUnicidade(e)) throw new Error("Esse dia/horário já está reservado ou bloqueado.");
       throw e;
     }
   });
@@ -286,5 +310,9 @@ export async function atualizarReserva(donoId: string, reservaId: string, dados:
 function violacaoDeUnicidade(e: unknown) {
   const codigo = (e as { code?: string; cause?: { code?: string } })?.code
     ?? (e as { cause?: { code?: string } })?.cause?.code;
-  return codigo === "23505";
+  // 23505 = unique_violation (chácara/rancho/clube/salão, índices antigos
+  // já removidos mas o código genérico continua válido pra outras unique
+  // constraints do projeto); 23P01 = exclusion_violation, da constraint
+  // reservas_sem_sobreposicao (usada por todos os tipos, inclusive campo).
+  return codigo === "23505" || codigo === "23P01";
 }

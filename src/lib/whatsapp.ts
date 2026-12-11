@@ -4,6 +4,8 @@ export function linkInteresseWhatsapp(params: {
   whatsappDono: string;
   nome: string;
   dataDesejada: string;
+  horaInicio?: string;
+  horaFim?: string;
   pessoas: number;
   tipoEvento?: string;
 }) {
@@ -11,8 +13,11 @@ export function linkInteresseWhatsapp(params: {
     `Olá! Vi o anúncio no Aluga Clube e tenho interesse.`,
     `Nome: ${params.nome}`,
     `Data desejada: ${formatarDataPtBr(params.dataDesejada)}`,
-    `Pessoas: ${params.pessoas}`,
   ];
+  if (params.horaInicio && params.horaFim) {
+    linhas.push(`Horário: ${params.horaInicio} às ${params.horaFim}`);
+  }
+  linhas.push(`Pessoas: ${params.pessoas}`);
   if (params.tipoEvento) linhas.push(`Tipo de evento: ${params.tipoEvento}`);
 
   const mensagem = encodeURIComponent(linhas.join("\n"));
@@ -40,9 +45,15 @@ export function linkRespostaInteresse(params: {
   telefoneInteressado: string;
   nomeInteressado: string;
   dataDesejada: string;
+  horaInicio?: string | null;
+  horaFim?: string | null;
 }) {
+  const horario =
+    params.horaInicio && params.horaFim
+      ? `, horário ${params.horaInicio.slice(0, 5)} às ${params.horaFim.slice(0, 5)}`
+      : "";
   const mensagem = encodeURIComponent(
-    `Olá ${params.nomeInteressado}! Vi seu interesse pelo espaço (data ${formatarDataPtBr(params.dataDesejada)}).`,
+    `Olá ${params.nomeInteressado}! Vi seu interesse pelo espaço (data ${formatarDataPtBr(params.dataDesejada)}${horario}).`,
   );
   return `https://wa.me/55${params.telefoneInteressado}?text=${mensagem}`;
 }

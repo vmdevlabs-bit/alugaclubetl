@@ -56,9 +56,7 @@ export default async function AgendaPage({
     timeZone: "UTC",
   });
 
-  const reservaSelecionada = params.data
-    ? (reservas.find((r) => r.data === params.data) ?? null)
-    : null;
+  const reservasDoDia = params.data ? reservas.filter((r) => r.data === params.data) : [];
 
   return (
     <div className="space-y-4">
@@ -98,8 +96,9 @@ export default async function AgendaPage({
         <DiaDetalhe
           data={params.data}
           espacoId={selecionado.id}
-          reserva={reservaSelecionada}
+          reservas={reservasDoDia}
           podeEditar={podeEditar}
+          ehCampo={selecionado.tipo === "campo_society"}
         />
       )}
     </div>
