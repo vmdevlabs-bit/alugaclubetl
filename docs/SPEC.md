@@ -320,9 +320,6 @@ create table configuracoes (
 - **CNPJ/razão social no rodapé**: o rodapé mostra "Aluga Clube TL · Três Lagoas, MS" e
   o crédito da agência (VM Dev Labs), sem dado de responsável legal da operação.
 - **Domínio próprio `.com.br`**: segue no subdomínio do Workers.
-- **Cadastro em wizard** (passos separados): o formulário de espaço é uma página só,
-  dividida em seções visuais (Sobre o espaço / Localização / Preço e estrutura /
-  Descrição / Contato), não um wizard de múltiplas telas.
 - **Cron do Cloudflare**: nenhum configurado — a expiração de pré-reserva é lazy, não
   um job agendado.
 
@@ -346,6 +343,13 @@ create table configuracoes (
   desdobramento em "Dois Termos separados" que o M0 original previa — o checkbox de
   aceite no cadastro aponta pro `/termos` único que já existe, não pra um documento de
   "Termos de Local/Serviços" separado (esse item continua pendente, ver seção 6).
+- **Cadastro em wizard** (`EspacoFormWizard`, só em `/painel/espacos/novo`): 4 passos
+  (Sobre o espaço → Estrutura → Regras e horários → Contato e revisão), indicador de
+  progresso e "Voltar"/"Próximo" fixos, "Próximo" só avança com os campos obrigatórios
+  do passo preenchidos. Fotos (com escolha de capa) e bloqueio de datas, que o M0 original
+  previa dentro do wizard, ficam de fora porque dependem de um `espacoId` que só existe
+  depois que esse cadastro é salvo — continuam na tela de edição (`/painel/espacos/[id]`),
+  que abre em seguida e segue sendo a página única de sempre (sem wizard).
 
 ## 8. Pendências a confirmar
 
