@@ -1,50 +1,38 @@
-# Plataforma de espaços para eventos — Três Lagoas
+# Aluga Clube TL — plataforma de espaços para eventos em Três Lagoas
 
-Especificação para começar a programar. Versão de 2026-12-11.
-Especificação funcional completa: https://claude.ai/artifact/A9DZv8BuG3ePbF6QdVy3Tb
-Viabilidade: https://claude.ai/artifact/SrU293T8bMUUNb9tasiERE
+Atualizado em 2026-12-11 pra refletir o que está em produção. Histórico original (M0):
+https://claude.ai/artifact/A9DZv8BuG3ePbF6QdVy3Tb · Viabilidade original:
+https://claude.ai/artifact/SrU293T8bMUUNb9tasiERE
 
 ## 1. O que é
 
-Plataforma que divulga chácaras, ranchos e clubes com piscina para festas em Três Lagoas
-e dá ao dono do espaço (locador) uma ferramenta de gestão de agenda e aluguéis.
+Plataforma que divulga chácaras, ranchos, clubes com piscina, salões de eventos e, numa
+vitrine separada (**Aluga Campo**), campos de futebol society em Três Lagoas — e dá ao
+dono do espaço (locador) uma ferramenta de gestão de agenda e aluguéis.
 
 - O inquilino nunca paga e não precisa de login.
-- Só o dono paga (plano Completo, impulsos, verificação).
+- Só o dono paga (plano Básico/Plus/Pro). Um dono pode ter **vários espaços** na mesma conta.
 - A plataforma só divulga. Valores e trâmites da locação ficam por conta do locador.
   Nenhum pagamento da locação passa pelo sistema. Sinal e saldo são só anotações do dono.
+- "Chácara" como categoria foi **descontinuada** na interface (redundante com "Rancho" no
+  uso local) — o valor ainda existe no enum do banco por compatibilidade, mas não aparece
+  em nenhum formulário, filtro ou texto do site. O único anúncio que usava esse tipo foi
+  reclassificado como Rancho.
 
 ## 2. Stack
 
 | Camada | Escolha | Observação |
 | --- | --- | --- |
-| Front e back | Next.js (App Router, TypeScript, Server Actions) | Um projeto só |
-| Hospedagem | Cloudflare Workers com o adaptador OpenNext | Free na validação, plano pago US$ 5/mês ao cobrar (o Free limita CPU a 10 ms por acesso) |
-| Banco | Supabase (Postgres + Auth + Storage) | Alternativa: Neon + Auth próprio. Supabase resolve login e fotos de uma vez |
-| ORM | Drizzle | Tipos em TypeScript a partir do schema |
-| Estilo | Tailwind CSS + shadcn/ui | |
-| Pagamentos | InfinitePay (Pix recorrente, taxa zero) | MVP: link de pagamento e baixa manual no admin |
-| WhatsApp | MVP: link wa.me com mensagem pronta. Versão 2: API oficial da Meta | |
-| Domínio | .com.br no registro.br | Cerca de R$ 40/ano |
+| Front e back | Next.js 16 (App Router, TypeScript, Server Actions) | Um projeto só |
+| Hospedagem | Cloudflare Workers com o adaptador OpenNext | `npm run preview` testa no runtime real (Workers); `next dev` sozinho não lê `.dev.vars` |
+| Banco | Supabase (Postgres + Auth + Storage) | RLS habilitado em todas as tabelas |
+| ORM | Drizzle | Tipos em TypeScript a partir do schema; uma constraint (ver seção 4) é aplicada via SQL cru fora do Drizzle |
+| Estilo | Tailwind CSS v4 + shadcn/ui | Fonte: Poppins |
+| Pagamentos | **Pix BR Code gerado localmente** (`src/lib/pix.ts`, formato EMV do Banco Central) + InfinitePay como alternativa de cartão | Confirmação sempre manual pelo admin — nenhum webhook, nenhuma API de pagamento integrada |
+| WhatsApp | Link `wa.me` com mensagem pronta (data, horário quando aplicável, pessoas, tipo de evento) | API oficial da Meta nunca entrou — segue fora do escopo |
+| Domínio | `aluga-clube-tl.vmdevlabs.workers.dev` (subdomínio do Workers) | Domínio próprio `.com.br` ainda não comprado |
 
-### Criar o projeto
-
-```bash
-# Cria um app Next.js já configurado para Cloudflare Workers (OpenNext).
-# Confira o comando atual em developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/
-npm create cloudflare@latest -- plataforma-espacos --framework=next
-
-cd plataforma-espacos
-npm i @supabase/supabase-js @supabase/ssr drizzle-orm postgres zod date-fns
-npm i -D drizzle-kit
-npx shadcn@latest init
-
-npm run dev          # desenvolvimento local
-npm run preview      # testa no runtime do Workers
-npm run deploy       # publica no Cloudflare
-```
-
-### Variáveis de ambiente (.dev.vars local, secrets no Cloudflare)
+### Variáveis de ambiente (`.dev.vars` local, secrets no Cloudflare)
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=
@@ -52,51 +40,70 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=        # só no servidor
 DATABASE_URL=                     # conexão Postgres (pooler) para o Drizzle
 NEXT_PUBLIC_SITE_URL=
-INFINITEPAY_LINK_COMPLETO_PROMO=  # plano R$ 29,90
-INFINITEPAY_LINK_COMPLETO=        # plano R$ 59,90
+PIX_CHAVE=                        # chave Pix pra gerar o BR Code
+INFINITEPAY_LINK_BASICO=          # plano R$ 29,90 — alternativa de cartão
+INFINITEPAY_LINK_PLUS=            # plano R$ 59,90
+INFINITEPAY_LINK_PRO=             # plano R$ 89,90
 ADMIN_EMAILS=                     # e-mails com perfil admin
+NEXTJS_ENV=
 ```
 
-Nunca coloque chaves no Git. Adicione `.dev.vars` e `.env*` ao `.gitignore`.
+Nunca coloque chaves no Git. `.dev.vars` e `.env*` já estão no `.gitignore`.
 
-## 3. Estrutura de pastas
+## 3. Estrutura de pastas (atual)
 
 ```
 src/
   app/
     (publico)/
-      page.tsx                     # /
-      espacos/page.tsx             # /espacos (lista + filtros)
-      espaco/[slug]/page.tsx       # /espaco/:slug
-      espaco/[slug]/interesse/page.tsx
-      datas-livres/page.tsx
-      termos/page.tsx
-      privacidade/page.tsx
+      page.tsx                       # / — hero dinâmico, destaques reais, ticker
+      espacos/page.tsx               # /espacos (lista + filtros) — nunca mostra campo_society
+      espaco/[slug]/page.tsx         # /espaco/:slug
+      espaco/[slug]/interesse/       # formulário de interesse (+ horário se for campo)
+      espaco/[slug]/denuncia/
+      aluga-campo/page.tsx           # vitrine separada, só campo_society
+      termos/ privacidade/
     (auth)/
       login/ cadastro/ esqueci-senha/ redefinir-senha/
-    painel/                        # dono, exige login
-      page.tsx anuncio/ interesses/ agenda/ reservas/ impulsos/ plano/
-    admin/                         # só admin
-      page.tsx espacos/ verificacoes/ impulsos/ denuncias/ financeiro/ configuracoes/
+    auth/confirm/                    # callback de confirmação de e-mail do Supabase
+    painel/                         # dono, exige login (checado por página, sem middleware.ts global)
+      page.tsx
+      espacos/ (novo/ [id]/ [id]/previa/)   # um dono pode ter vários
+      anuncio/                        # componentes compartilhados do formulário (EspacoForm, FotoUploader,
+                                       # InventarioEditor, LocalizacaoAcoes, VerificacaoAcoes)
+      interesses/ agenda/ reservas/ ([id]/) plano/
+    admin/                           # só admin (perfis.papel = 'admin')
+      page.tsx espacos/ verificacoes/ denuncias/ financeiro/ meus-espacos/ (novo/ [id]/)
+    api/health/
   components/
   db/
-    schema.ts                      # tabelas Drizzle (seção 4)
+    schema.ts
     queries/
   lib/
-    supabase/ (client.ts, server.ts, middleware.ts)
-    whatsapp.ts                    # monta links wa.me e mensagens
-    planos.ts                      # regras de preço e acesso por plano
-    historico.ts                   # registrar eventos
-  middleware.ts                    # protege /painel e /admin
+    supabase/ (client.ts, server.ts)
+    whatsapp.ts                      # monta links wa.me e mensagens (com horário quando aplicável)
+    planos.ts                        # regras de preço e acesso por plano
+    pix.ts                           # gera o Pix copia-e-cola (BR Code) direto, sem provedor
+    datas.ts                         # fuso America/Campo_Grande, formatação, aritmética de datas
+    estrutura.ts                     # opções de estrutura (piscina, rio, churrasqueira, som permitido)
+    site.ts                          # origem absoluta via header Host (não Origin — GET não manda Origin)
+    validacao-espaco.ts              # schema zod compartilhado entre cadastro do dono e do admin
 ```
+
+Não existem `middleware.ts` nem uma rota `/datas-livres` separada — cada página de
+`/painel` e `/admin` confere a sessão e o papel diretamente (`getUsuarioAtual()` +
+`redirect()`), e o calendário público fica embutido na própria página do espaço.
 
 ## 4. Modelo de dados (Postgres)
 
 ```sql
-create type tipo_espaco as enum ('chacara','rancho','clube','salao');
+create type tipo_espaco as enum ('chacara','rancho','clube','salao','campo_society');
+  -- 'chacara' não é mais oferecido em nenhum formulário/filtro; existe só por
+  -- compatibilidade com o enum já criado (Postgres não permite remover valor de enum
+  -- sem recriar o tipo inteiro).
 create type status_anuncio as enum ('em_analise','publicado','pausado','removido');
 create type status_reserva as enum ('pre_reserva','confirmada','concluida','cancelada','bloqueada');
-create type plano as enum ('basico','completo');
+create type plano as enum ('basico','plus','pro');
 create type status_assinatura as enum ('ativa','atrasada','cancelada');
 create type tipo_impulso as enum ('semana','fim_de_semana','datas_especiais','patrocinado');
 create type status_impulso as enum ('aguardando_pagamento','agendado','publicado','expirado');
@@ -112,25 +119,25 @@ create table perfis (
 
 create table espacos (
   id uuid primary key default gen_random_uuid(),
-  dono_id uuid not null references perfis(id),
+  dono_id uuid not null references perfis(id),   -- um dono pode ter várias linhas aqui
   slug text not null unique,
   nome text not null,
   tipo tipo_espaco not null,
   bairro text not null,
   endereco text not null,                 -- privado, nunca vai para o site
   capacidade int not null check (capacidade > 0),
+  latitude double precision,              -- geocodificado do espaço, só pra ordenar por distância
+  longitude double precision,
   preco_a_partir numeric(10,2),
-  check_in time,                          -- horário sugerido, informativo
-  check_out time,
   descricao text,
-  estrutura text[] not null default '{}', -- ex.: {'piscina','churrasqueira','som_permitido'}
+  estrutura text[] not null default '{}', -- 'piscina' | 'rio' | 'churrasqueira' | 'som_permitido'
   regras text,
   whatsapp text not null,
   status status_anuncio not null default 'em_analise',
   motivo_status text,
   verificado_em date,                     -- selo vale 12 meses
   declarou_autorizacao boolean not null default false,
-  termos_aceitos_em timestamptz,          -- aceite dos Termos de Local/Serviços no cadastro
+  visualizacoes int not null default 0,
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
@@ -142,10 +149,19 @@ create table fotos (
   ordem int not null default 0            -- ordem 0 = foto de capa do anúncio
 );
 
+create table itens_inventario (            -- exclusivo do plano Pro
+  id uuid primary key default gen_random_uuid(),
+  espaco_id uuid not null references espacos(id) on delete cascade,
+  nome text not null,
+  quantidade int not null check (quantidade > 0)
+);
+
 create table interesses (
   id uuid primary key default gen_random_uuid(),
   espaco_id uuid not null references espacos(id) on delete cascade,
   data_desejada date not null,
+  hora_inicio time,                       -- só preenchido quando o espaço é campo_society
+  hora_fim time,
   pessoas int not null check (pessoas > 0),
   tipo_evento text,
   nome text not null,
@@ -160,6 +176,8 @@ create table reservas (
   espaco_id uuid not null references espacos(id) on delete cascade,
   interesse_id uuid references interesses(id),
   data date not null,
+  hora_inicio time,                       -- idem — só campo_society
+  hora_fim time,
   status status_reserva not null default 'pre_reserva',
   cliente_nome text,
   cliente_telefone text,
@@ -173,16 +191,25 @@ create table reservas (
   expira_em timestamptz,                  -- pré-reserva: agora + prazo configurável (padrão 3 dias)
   criado_em timestamptz not null default now()
 );
--- uma data só pode ter uma reserva confirmada ou bloqueio
-create unique index reservas_data_unica on reservas (espaco_id, data)
-  where status in ('confirmada','bloqueada');
+
+-- Trava de sobreposição real, aplicada via SQL cru (Drizzle não modela EXCLUDE):
+-- uma linha sem horário vira o intervalo [00:00,24:00) do dia inteiro, então
+-- chácara/rancho/clube/salão continuam travando o dia inteiro como sempre;
+-- campo_society (sempre com horário) só trava o intervalo marcado. Cobre também
+-- o caso misto (bloqueio de dia inteiro batendo com uma reserva de horário).
+create extension if not exists btree_gist;
+alter table reservas add constraint reservas_sem_sobreposicao
+  exclude using gist (
+    espaco_id with =,
+    tsrange(data + coalesce(hora_inicio, '00:00'), data + coalesce(hora_fim, '24:00'), '[)') with &&
+  ) where (status in ('confirmada','bloqueada'));
 
 create table assinaturas (
   id uuid primary key default gen_random_uuid(),
-  dono_id uuid not null unique references perfis(id),
+  dono_id uuid not null unique references perfis(id),  -- assinatura é por CONTA, não por espaço
   plano plano not null default 'basico',
   status status_assinatura not null default 'ativa',
-  cobrancas_pagas int not null default 0, -- até 6 = R$ 29,90; depois R$ 59,90
+  cobrancas_pagas int not null default 0,
   proxima_cobranca date,
   atualizado_em timestamptz not null default now()
 );
@@ -191,15 +218,15 @@ create table pagamentos (
   id uuid primary key default gen_random_uuid(),
   dono_id uuid not null references perfis(id),
   tipo tipo_pagamento not null,
-  referencia_id uuid,                     -- impulso ou espaço, quando houver
+  plano plano,                            -- qual plano esse pagamento confirma
+  referencia_id uuid,
   valor numeric(10,2) not null,
   pago boolean not null default false,
-  ref_infinitepay text,
   pago_em timestamptz,
   criado_em timestamptz not null default now()
 );
 
-create table impulsos (
+create table impulsos (                   -- tabela existe; fila/tela de uso nunca foi construída
   id uuid primary key default gen_random_uuid(),
   espaco_id uuid not null references espacos(id) on delete cascade,
   tipo tipo_impulso not null,
@@ -224,75 +251,92 @@ create table historico (
   id bigserial primary key,
   espaco_id uuid references espacos(id) on delete cascade,
   dono_id uuid references perfis(id),
-  evento text not null,                   -- ex.: 'anuncio_aprovado', 'interesse_recebido'
+  evento text not null,
   dados jsonb,
   criado_em timestamptz not null default now()
 );
 
 create table configuracoes (
-  chave text primary key,                 -- ex.: 'prazo_pre_reserva_dias', 'precos'
+  chave text primary key,                 -- ex.: 'prazo_pre_reserva_dias'
   valor jsonb not null
 );
 ```
 
 ### Segurança (Row Level Security no Supabase)
 
-- `espacos`, `fotos`: leitura pública só de `status = 'publicado'`, e sem a coluna `endereco`
-  (use uma view `espacos_publicos`). Dono lê e edita só os próprios.
-- `interesses`: qualquer um insere (via Server Action com validação e limite). Só o dono do espaço lê.
+- RLS habilitado em todas as tabelas acima.
+- `espacos`, `fotos`: leitura pública só de `status = 'publicado'`; a query pública
+  (`src/db/queries/publico.ts`) nunca seleciona `endereco`, `whatsapp` ou `dono_id`.
+- `interesses`: inserção via Server Action com validação (zod) e limite de 3 por
+  telefone por dia. Só o dono do espaço lê.
 - `reservas`, `assinaturas`, `pagamentos`, `impulsos`: só o dono dos registros e o admin.
 - `denuncias`: qualquer um insere, só o admin lê.
-- Tudo de `/admin` confere `perfis.papel = 'admin'` no servidor, não só na tela.
+- Tudo de `/admin` confere `perfis.papel = 'admin'` no servidor (`exigirAdmin()`), página
+  por página — não existe um `middleware.ts` global fazendo esse gate.
 
-## 5. Regras que o código precisa garantir
+## 5. Regras que o código garante hoje
 
 - Anúncio só aparece no site com `status = 'publicado'`.
-- Mínimo 3 fotos, máximo 20. Comprimir no envio (largura máx. 1600 px, WebP).
-- Interesse: data, pessoas, nome, telefone e consentimento obrigatórios. Máximo 3 por telefone por dia.
-  Não bloqueia a data.
-- MVP de envio ao dono: salvar o interesse e abrir `https://wa.me/55<whatsapp-do-dono>?text=<mensagem>`
-  no celular do inquilino, com data, pessoas, tipo de evento e nome já escritos. Custo zero.
-- Calendário público e agenda: só plano Completo ativo. No Básico, mostrar "Consulte a data com o dono".
-- Pré-reserva vira Livre quando `expira_em` passa sem sinal (cron do Cloudflare 1x por dia).
-- Preço do Completo: `cobrancas_pagas < 6` → R$ 29,90; senão R$ 59,90. Avisar 15 dias antes da troca.
-- 7 dias de atraso → `plano = 'basico'`, agenda só leitura, dados mantidos 90 dias.
-- Destaques e impulsos: no máximo 3 por lista, em rodízio (ordenar por `random()` com semente do dia).
+- Interesse: data, pessoas, nome, telefone e consentimento obrigatórios; horário
+  (início/fim) obrigatório quando o espaço é `campo_society`. Máximo 3 por telefone
+  por dia. Não bloqueia a data sozinho — só vira reserva quando o dono confirma.
+- Envio ao dono: salva o interesse e abre `https://wa.me/55<whatsapp-do-dono>?text=<mensagem>`
+  com data (e horário, quando houver), pessoas, tipo de evento e nome já escritos.
+- Calendário público e agenda: só plano Plus/Pro ativo. No Básico, mostra "Consulte a
+  data com o dono". **Campo de futebol society nunca mostra o calendário público** (dia
+  inteiro "ocupado" por causa de 1 jogo seria informação errada) — mostra "Consulte os
+  horários disponíveis com o dono" independente do plano.
+- Pré-reserva sem sinal "volta a ficar Livre" quando `expira_em` passa — calculado **na
+  leitura**, sem cron (`reservaEstaAtiva()` em `src/db/queries/reservas.ts`).
+- Preço fixo por plano, sem escalada por tempo de assinatura: Básico R$ 29,90, Plus
+  R$ 59,90, Pro R$ 89,90. 7 dias de atraso → volta pro efetivo do Básico (agenda e
+  financeiro ficam indisponíveis; dados mantidos).
+- Cota de publicações por plano: Básico 1, Plus 2, Pro 5. Sem assinatura nenhuma, cota é 0.
+- Agenda por horário (não por dia inteiro) é exclusiva de espaços `campo_society`, e
+  dentro deles ainda exige Plus/Pro — mesma regra de acesso de sempre, só o recurso que
+  ela libera muda (texto do plano diz "Agenda por horário" em vez de "Agenda de
+  reservas" pra quem tem algum espaço desse tipo).
+- Inventário é exclusivo do plano Pro, qualquer tipo de espaço.
+- Destaques: no máximo 3 por lista, em rodízio (`md5(id || hoje)` como semente do dia);
+  nunca inclui espaços do tipo `campo_society` (vitrine própria).
 - 2 denúncias com motivo 'golpe' → anúncio pausado automaticamente.
-- Registrar no `historico` todo evento da lista da especificação (seção 5.2).
-- Aviso fixo em todo anúncio: "Nunca pague sinal sem visitar o espaço ou confirmar o dono.
-  A plataforma só divulga e não recebe pagamentos da locação."
-- Cadastro de anúncio em etapas (wizard), não formulário único: 1) dados básicos (tipo, nome, bairro,
-  capacidade, preço) e fotos com escolha de capa; 2) estrutura/comodidades (seleção múltipla em botões,
-  não texto livre); 3) regras da casa e horários de check-in/check-out, bloqueio de datas já nessa tela;
-  4) revisão e aceite dos Termos de Local/Serviços. Sem `termos_aceitos_em` preenchido, o anúncio não
-  pode sair de `em_analise` para `publicado`. Cada etapa mostra indicador de progresso ("2 / 4" + barra
-  preenchida) e botões fixos "Voltar"/"Próximo" no rodapé do formulário; "Próximo" só habilita quando os
-  campos obrigatórios da etapa atual estão válidos.
-- Primeiro acesso do dono sem nenhum espaço cadastrado: modal de boas-vindas com um único botão levando
-  direto para o cadastro do espaço (sem opções irrelevantes — só o dono loga, não precisa perguntar a
-  intenção de quem entrou).
-- Banner de cookies (LGPD) na primeira visita ao site público, com aceitar/recusar; decisão guardada em
-  cookie/localStorage do navegador, sem precisar de backend.
-- Rodapé do site público mostra razão social/CNPJ (ou nome do responsável, se pessoa física/MEI) e
-  endereço da operação, mais dois links de termos separados — Termos do Usuário (quem busca) e Termos
-  de Local/Serviços (quem anuncia) — em vez de um documento genérico só.
+- Aviso fixo em todo anúncio: "Nunca pague sinal sem visitar o espaço ou confirmar o
+  dono. A plataforma só divulga e não recebe pagamentos da locação."
+- Admin pode cadastrar espaços próprios sem assinatura, publicação direta
+  (`/admin/meus-espacos`).
 
-## 6. Ordem de desenvolvimento (MVP)
+## 6. O que ficou de fora do que o M0 planejava
 
-- [ ] **M0 — Base:** criar o projeto, Tailwind/shadcn, Supabase, Drizzle, schema e deploy de teste no Cloudflare.
-- [ ] **M1 — Login e anúncio:** cadastro do dono, login, recuperação de senha, tela "Meu anúncio" com fotos.
-- [ ] **M2 — Site público:** página inicial, lista com filtros, página do espaço, formulário de interesse com wa.me, denúncia.
-- [ ] **M3 — Gestão:** interesses recebidos, agenda do mês, reservas, transformar interesse em reserva, calendário público.
-- [ ] **M4 — Planos:** tela "Meu plano", links da InfinitePay, baixa manual de pagamento no admin, regra 29,90 → 59,90, bloqueio por atraso.
-- [ ] **M5 — Admin e impulsos:** aprovar anúncios, verificações, fila de impulsos para a página de divulgação, denúncias, financeiro.
-- [ ] **M6 — Lançamento:** termos e privacidade (revisar com advogado), domínio .com.br, plano pago do Workers, 10 a 20 espaços cadastrados de graça.
+- **Impulsos**: a tabela existe no schema, mas a fila de destaque pago, a tela de
+  compra e a integração com a página de divulgação nunca foram construídas.
+- **Dois Termos separados** (usuário vs. locador): hoje é um documento só (`/termos`).
+- **CNPJ/razão social no rodapé**: o rodapé mostra "Aluga Clube TL · Três Lagoas, MS" e
+  o crédito da agência (VM Dev Labs), sem dado de responsável legal da operação.
+- **Domínio próprio `.com.br`**: segue no subdomínio do Workers.
+- **Cadastro em wizard** (passos separados): o formulário de espaço é uma página só,
+  dividida em seções visuais (Sobre o espaço / Localização / Preço e estrutura /
+  Descrição / Contato), não um wizard de múltiplas telas.
+- **Cron do Cloudflare**: nenhum configurado — a expiração de pré-reserva é lazy, não
+  um job agendado.
 
-Fora do MVP: contrato em PDF, checklist com fotos, lembretes, relatório do mês, robô de WhatsApp
-(API oficial da Meta) e robô no número do dono.
+## 7. O que existe e não estava no M0
 
-## 7. Pendências a confirmar
+- **Multi-espaço por dono**: um dono pode cadastrar e gerenciar vários espaços; todo
+  painel (`interesses`, `agenda`, `reservas`, `plano`) tem um seletor de espaço ativo.
+- **3 planos** (Básico/Plus/Pro) em vez de 2 (Básico/Completo), com inventário como
+  diferencial do Pro.
+- **Aluga Campo**: vertical própria pra campo de futebol society, com vitrine, cabeçalho
+  e cadastro dentro da mesma plataforma, reserva por horário (não por dia inteiro) com
+  trava de sobreposição real no banco (`EXCLUDE USING gist`).
+- **Pix BR Code gerado localmente**, sem depender só de link de provedor externo.
+- **Opção "Rio"** na estrutura do espaço, ao lado de piscina/churrasqueira/som permitido.
+- **Hero dinâmico** na home (título e ocasião giram, card de destaque usa dados reais).
 
-- InfinitePay: dá para mudar o valor do plano no 7º mês? Tem aviso automático (webhook) de pagamento?
-- Supabase ou Neon: se for Neon, o login precisa de outra solução (ex.: Better Auth) e as fotos vão para o Cloudflare R2.
-- Nome da plataforma e domínio.
+## 8. Pendências a confirmar
+
+- Nome de domínio `.com.br` e quando migrar do subdomínio do Workers.
 - Rodapé: qual razão social/CNPJ exibir (pessoa física/MEI hoje, ou já nasce com CNPJ)?
+- Vale a pena construir a fila de impulsos (destaque pago), ou o rodízio automático dos
+  destaques já resolve o suficiente por enquanto?
+- Horário comercial fixo pro campo de futebol society (hoje não tem — início/fim livres,
+  só valida fim > início, aceitando `24:00` como "até meia-noite").
