@@ -63,7 +63,7 @@ src/
       espaco/[slug]/denuncia/
       aluga-campo/page.tsx           # vitrine separada, só campo_society (além de aparecer
                                        # também em /espacos e nos destaques da home)
-      termos/ privacidade/
+      termos/ (locador/) privacidade/
     (auth)/
       login/ cadastro/ esqueci-senha/ redefinir-senha/
     auth/confirm/                    # callback de confirmação de e-mail do Supabase
@@ -336,7 +336,6 @@ create table lancamentos_financeiros (
 
 - **Impulsos**: a tabela existe no schema, mas a fila de destaque pago, a tela de
   compra e a integração com a página de divulgação nunca foram construídas.
-- **Dois Termos separados** (usuário vs. locador): hoje é um documento só (`/termos`).
 - **CNPJ/razão social no rodapé**: o rodapé mostra "Aluga Clube TL · Três Lagoas, MS" e
   o crédito da agência (VM Dev Labs), sem dado de responsável legal da operação.
 - **Domínio próprio `.com.br`**: segue no subdomínio do Workers.
@@ -361,10 +360,13 @@ create table lancamentos_financeiros (
   com um único botão direto pro cadastro.
 - **Banner de cookies (LGPD)**: aceitar/recusar na primeira visita ao site público,
   decisão guardada em `localStorage` (sem backend).
-- **Check-in/check-out e aceite de termos por anúncio**: implementados sem o
-  desdobramento em "Dois Termos separados" que o M0 original previa — o checkbox de
-  aceite no cadastro aponta pro `/termos` único que já existe, não pra um documento de
-  "Termos de Local/Serviços" separado (esse item continua pendente, ver seção 6).
+- **Check-in/check-out e aceite de termos por anúncio**: o checkbox de aceite no cadastro
+  aponta pro `/termos/locador` (Termos de Local/Serviços) — ver "Dois Termos separados"
+  logo abaixo.
+- **Dois Termos separados**: `/termos` (Termos de Uso, geral) e `/termos/locador`
+  (Termos de Local/Serviços, específico de quem anuncia — propriedade/autorização,
+  veracidade do anúncio, moderação, planos). O rodapé do site linka os dois; o `/termos`
+  geral também linka pro de locador numa seção própria.
 - **Resumo inicial do painel** (`/painel/page.tsx`): cards de KPI (Espaços por status,
   Interesses pendentes, Próxima reserva confirmada, Plano atual — as únicas queries do
   painel que somam todos os espaços do dono de uma vez, em vez de um por vez via

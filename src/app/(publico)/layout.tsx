@@ -70,6 +70,9 @@ export default function PublicoLayout({ children }: { children: React.ReactNode 
             <Link href="/termos" className="hover:text-foreground">
               Termos de uso
             </Link>
+            <Link href="/termos/locador" className="hover:text-foreground">
+              Termos de local/serviços
+            </Link>
             <Link href="/privacidade" className="hover:text-foreground">
               Privacidade
             </Link>

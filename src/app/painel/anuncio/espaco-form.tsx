@@ -179,7 +179,7 @@ export function EspacoForm({
           <Checkbox id="aceitouTermos" name="aceitouTermos" defaultChecked={!!espaco?.termosAceitosEm} />
           <Label htmlFor="aceitouTermos" className="font-normal">
             Li e aceito os{" "}
-            <a href="/termos" target="_blank" className="underline">
+            <a href="/termos/locador" target="_blank" className="underline">
               Termos de Local/Serviços
             </a>
           </Label>
