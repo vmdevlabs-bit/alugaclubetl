@@ -6,7 +6,7 @@ import { FiltrosForm } from "./filtros-form";
 
 export const dynamic = "force-dynamic";
 
-const TIPOS_VALIDOS = ["rancho", "clube", "salao"] as const;
+const TIPOS_VALIDOS = ["rancho", "clube", "salao", "campo_society"] as const;
 
 export default async function EspacosPage({
   searchParams,

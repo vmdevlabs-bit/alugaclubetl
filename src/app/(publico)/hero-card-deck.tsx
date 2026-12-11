@@ -6,6 +6,7 @@ export type CartaoDestaque = {
   nome: string;
   bairro: string;
   precoAPartir: string | null;
+  tipo: string;
   verificado: boolean;
   novo: boolean;
 };
@@ -36,7 +37,9 @@ function Cartao({ item, posicao }: { item: CartaoDestaque; posicao: string }) {
         <p className="font-semibold">{item.nome}</p>
         <p className="text-sm text-muted-foreground">
           {item.bairro}
-          {item.precoAPartir ? ` · a partir de R$ ${item.precoAPartir}` : ""}
+          {item.precoAPartir
+            ? ` · a partir de R$ ${item.precoAPartir}${item.tipo === "campo_society" ? "/hora" : ""}`
+            : ""}
         </p>
       </div>
     </div>

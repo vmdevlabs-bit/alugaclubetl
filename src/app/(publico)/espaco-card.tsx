@@ -69,7 +69,10 @@ export function EspacoCard({ espaco }: { espaco: EspacoCardDados }) {
           </div>
         )}
         {espaco.precoAPartir && (
-          <p className="text-sm font-medium">A partir de R$ {espaco.precoAPartir}</p>
+          <p className="text-sm font-medium">
+            A partir de R$ {espaco.precoAPartir}
+            {espaco.tipo === "campo_society" ? "/hora" : ""}
+          </p>
         )}
         {typeof espaco.distanciaKm === "number" && (
           <p className="text-sm text-muted-foreground">~{espaco.distanciaKm.toFixed(1)} km de você</p>

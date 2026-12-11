@@ -18,6 +18,7 @@ const TIPOS = [
   { value: "rancho", label: "Rancho" },
   { value: "clube", label: "Clube com piscina" },
   { value: "salao", label: "Salão de eventos" },
+  { value: "campo_society", label: "Campo de futebol society" },
 ];
 
 export function FiltrosForm({

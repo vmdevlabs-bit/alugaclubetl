@@ -77,6 +77,7 @@ export default async function HomePage() {
               nome: d.nome,
               bairro: d.bairro,
               precoAPartir: d.precoAPartir,
+              tipo: d.tipo,
               verificado: d.verificado,
               novo: d.novo,
             }))}

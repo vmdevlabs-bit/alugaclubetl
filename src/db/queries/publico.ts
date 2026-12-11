@@ -121,10 +121,7 @@ async function idsEmRodizio(db: Db, limite = 3) {
 export async function listarEspacosPublicados(filtros: FiltrosEspacos = {}) {
   return withDb(async (db) => {
     const condicoes = [eq(espacos.status, "publicado")];
-    // Campo de futebol society tem vitrine própria (/aluga-campo) — some de
-    // /espacos e da home sempre que ninguém pediu esse tipo explicitamente.
     if (filtros.tipo) condicoes.push(eq(espacos.tipo, filtros.tipo));
-    else condicoes.push(sql`${espacos.tipo} <> 'campo_society'`);
     if (filtros.capacidadeMin) condicoes.push(gte(espacos.capacidade, filtros.capacidadeMin));
     for (const item of filtros.estrutura ?? []) {
       condicoes.push(sql`${espacos.estrutura} @> array[${item}]::text[]`);
@@ -165,7 +162,7 @@ export async function listarDestaques(limite = 3) {
       .select(colunasPublicas)
       .from(espacos)
       .leftJoin(assinaturas, eq(assinaturas.donoId, espacos.donoId))
-      .where(and(eq(espacos.status, "publicado"), ehDestaque, sql`${espacos.tipo} <> 'campo_society'`))
+      .where(and(eq(espacos.status, "publicado"), ehDestaque))
       .orderBy(...ORDEM_PUBLICA)
       .limit(limite);
 

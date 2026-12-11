@@ -57,11 +57,12 @@ src/
   app/
     (publico)/
       page.tsx                       # / — hero dinâmico, destaques reais, ticker
-      espacos/page.tsx               # /espacos (lista + filtros) — nunca mostra campo_society
+      espacos/page.tsx               # /espacos (lista + filtros) — inclui campo_society também
       espaco/[slug]/page.tsx         # /espaco/:slug
       espaco/[slug]/interesse/       # formulário de interesse (+ horário se for campo)
       espaco/[slug]/denuncia/
-      aluga-campo/page.tsx           # vitrine separada, só campo_society
+      aluga-campo/page.tsx           # vitrine separada, só campo_society (além de aparecer
+                                       # também em /espacos e nos destaques da home)
       termos/ privacidade/
     (auth)/
       login/ cadastro/ esqueci-senha/ redefinir-senha/
@@ -301,7 +302,7 @@ create table configuracoes (
   reservas" pra quem tem algum espaço desse tipo).
 - Inventário é exclusivo do plano Pro, qualquer tipo de espaço.
 - Destaques: no máximo 3 por lista, em rodízio (`md5(id || hoje)` como semente do dia);
-  nunca inclui espaços do tipo `campo_society` (vitrine própria).
+  inclui qualquer tipo, campo_society também (mesma lista da home e do `/espacos`).
 - 2 denúncias com motivo 'golpe' → anúncio pausado automaticamente.
 - Aviso fixo em todo anúncio: "Nunca pague sinal sem visitar o espaço ou confirmar o
   dono. A plataforma só divulga e não recebe pagamentos da locação."
@@ -331,7 +332,9 @@ create table configuracoes (
   diferencial do Pro.
 - **Aluga Campo**: vertical própria pra campo de futebol society, com vitrine, cabeçalho
   e cadastro dentro da mesma plataforma, reserva por horário (não por dia inteiro) com
-  trava de sobreposição real no banco (`EXCLUDE USING gist`).
+  trava de sobreposição real no banco (`EXCLUDE USING gist`). Também aparece em
+  `/espacos` (com filtro de tipo próprio) e nos destaques da home, misturado com os
+  outros tipos — a vitrine `/aluga-campo` não é mais o único lugar onde aparece.
 - **Pix BR Code gerado localmente**, sem depender só de link de provedor externo.
 - **Opção "Rio"** na estrutura do espaço, ao lado de piscina/churrasqueira/som permitido.
 - **Hero dinâmico** na home (título e ocasião giram, card de destaque usa dados reais).
