@@ -19,8 +19,8 @@ import { ESTRUTURA_OPCOES } from "@/lib/estrutura";
 
 const TIPOS = [
   { value: "rancho", label: "Rancho" },
-  { value: "clube", label: "Clube" },
-  { value: "salao", label: "Salão com piscina" },
+  { value: "clube", label: "Clube com piscina" },
+  { value: "salao", label: "Salão de eventos" },
   { value: "campo_society", label: "Campo de futebol society" },
 ];
 

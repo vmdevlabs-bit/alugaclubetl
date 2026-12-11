@@ -17,8 +17,10 @@ const OCASIOES = ["evento", "lazer", "festa"];
 const TIPOS_TICKER = [
   "Rancho",
   "Clube com piscina",
-  "Salão",
+  "Salão de eventos",
   "Campo society",
+  "Rio",
+  "Piscina",
   "Churrasqueira",
   "Som permitido",
   "Área de lazer",

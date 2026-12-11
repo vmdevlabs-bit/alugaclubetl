@@ -1,4 +1,4 @@
-import { Flame, Music, Waves } from "lucide-react";
+import { Fish, Flame, Music, Waves } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -7,13 +7,14 @@ import { urlFotoPublica } from "@/lib/storage";
 
 const TIPO_LABEL: Record<string, string> = {
   rancho: "Rancho",
-  clube: "Clube",
-  salao: "Salão com piscina",
+  clube: "Clube com piscina",
+  salao: "Salão de eventos",
   campo_society: "Campo de futebol society",
 };
 
 const ESTRUTURA_ICONE: Record<string, typeof Waves> = {
   piscina: Waves,
+  rio: Fish,
   churrasqueira: Flame,
   som_permitido: Music,
 };

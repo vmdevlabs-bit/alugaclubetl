@@ -13,8 +13,8 @@ import { GaleriaFotos } from "./galeria-fotos";
 
 const TIPO_LABEL: Record<string, string> = {
   rancho: "Rancho",
-  clube: "Clube",
-  salao: "Salão com piscina",
+  clube: "Clube com piscina",
+  salao: "Salão de eventos",
   campo_society: "Campo de futebol society",
 };
 

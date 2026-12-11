@@ -16,8 +16,8 @@ import { LocalizacaoBotao } from "./localizacao-botao";
 
 const TIPOS = [
   { value: "rancho", label: "Rancho" },
-  { value: "clube", label: "Clube" },
-  { value: "salao", label: "Salão com piscina" },
+  { value: "clube", label: "Clube com piscina" },
+  { value: "salao", label: "Salão de eventos" },
 ];
 
 export function FiltrosForm({
