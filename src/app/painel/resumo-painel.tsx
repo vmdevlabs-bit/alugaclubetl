@@ -1,4 +1,4 @@
-import { BookOpenCheck, Calendar, CreditCard, Home, MessageCircle } from "lucide-react";
+import { BookOpenCheck, Calendar, CreditCard, Home, MessageCircle, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { formatarDataPtBr } from "@/lib/datas";
@@ -75,6 +75,7 @@ const ATALHOS = [
   { href: "/painel/interesses", icone: MessageCircle, titulo: "Interesses", frase: "Quem demonstrou interesse" },
   { href: "/painel/agenda", icone: Calendar, titulo: "Agenda", frase: "Datas livres e bloqueios" },
   { href: "/painel/reservas", icone: BookOpenCheck, titulo: "Reservas", frase: "Reservas confirmadas e pré-reservas" },
+  { href: "/painel/financas", icone: Wallet, titulo: "Finanças", frase: "Entradas e despesas do seu negócio" },
   { href: "/painel/plano", icone: CreditCard, titulo: "Meu plano", frase: "Assinatura e cota de publicações" },
 ];
 

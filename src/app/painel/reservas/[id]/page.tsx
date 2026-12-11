@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 
+import { reservaTemLancamento } from "@/db/queries/financas";
 import { getReserva } from "@/db/queries/reservas";
 import { getUsuarioAtual } from "@/lib/auth";
 
@@ -13,6 +14,8 @@ export default async function ReservaPage({ params }: { params: Promise<{ id: st
   const resultado = await getReserva(usuario.id, id);
   if (!resultado) notFound();
 
+  const temLancamento = await reservaTemLancamento(id);
+
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Reserva</h1>
@@ -21,7 +24,7 @@ export default async function ReservaPage({ params }: { params: Promise<{ id: st
           Só leitura: seu plano não está ativo no momento.
         </p>
       )}
-      <ReservaForm reserva={resultado.reserva} podeEditar={resultado.podeEditar} />
+      <ReservaForm reserva={resultado.reserva} podeEditar={resultado.podeEditar} temLancamento={temLancamento} />
     </div>
   );
 }

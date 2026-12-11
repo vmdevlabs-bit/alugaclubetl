@@ -264,6 +264,24 @@ create table configuracoes (
   chave text primary key,                 -- ex.: 'prazo_pre_reserva_dias'
   valor jsonb not null
 );
+
+-- Finanças do dono (entradas/despesas do próprio negócio) — ver seção 8 pro detalhe
+-- completo (inclui a unique index parcial em reserva_id).
+create type tipo_lancamento as enum ('entrada','saida');
+create type origem_lancamento as enum ('manual','reserva');
+create table lancamentos_financeiros (
+  id uuid primary key default gen_random_uuid(),
+  dono_id uuid not null references perfis(id),
+  espaco_id uuid references espacos(id) on delete cascade,  -- null = "Geral"
+  reserva_id uuid references reservas(id),
+  tipo tipo_lancamento not null,
+  origem origem_lancamento not null default 'manual',
+  categoria text,
+  valor numeric(10,2) not null,
+  data date not null,
+  descricao text,
+  criado_em timestamptz not null default now()
+);
 ```
 
 ### Segurança (Row Level Security no Supabase)
@@ -273,7 +291,8 @@ create table configuracoes (
   (`src/db/queries/publico.ts`) nunca seleciona `endereco`, `whatsapp` ou `dono_id`.
 - `interesses`: inserção via Server Action com validação (zod) e limite de 3 por
   telefone por dia. Só o dono do espaço lê.
-- `reservas`, `assinaturas`, `pagamentos`, `impulsos`: só o dono dos registros e o admin.
+- `reservas`, `assinaturas`, `pagamentos`, `impulsos`, `lancamentos_financeiros`: só o
+  dono dos registros e o admin.
 - `denuncias`: qualquer um insere, só o admin lê.
 - Tudo de `/admin` confere `perfis.papel = 'admin'` no servidor (`exigirAdmin()`), página
   por página — não existe um `middleware.ts` global fazendo esse gate.
@@ -358,8 +377,10 @@ create table configuracoes (
   previa dentro do wizard, ficam de fora porque dependem de um `espacoId` que só existe
   depois que esse cadastro é salvo — continuam na tela de edição (`/painel/espacos/[id]`),
   que abre em seguida e segue sendo a página única de sempre (sem wizard).
+- **Finanças do dono** (`/painel/financas`, Plus/Pro): entradas e despesas, manuais ou
+  geradas a partir de uma reserva concluída — ver detalhe completo na seção 8.
 
-## 8. Área financeira do dono — entradas e despesas (proposto, não implementado)
+## 8. Área financeira do dono — entradas e despesas
 
 Controle do próprio negócio do dono (o que ele fatura alugando o espaço, o que ele gasta
 mantendo) — diferente do `/admin/financeiro` que já existe, que é a visão do **admin da
@@ -401,6 +422,12 @@ confundir os dois, essa tela nova fica em `/painel/financas`.
   (`SeletorEspaco`) e uma opção "Todos" que soma os espaços do dono.
 - **Exclusivo do plano Plus/Pro** — mesma regra de acesso de `temAcessoCompleto()` que já
   gateia agenda e o financeiro atual (histórico de pagamento da assinatura).
+
+Implementado como especificado. Uma nuance: o "ajustável antes de confirmar" do valor
+sugerido reaproveita o próprio campo "Valor combinado" do formulário de reserva (em vez de
+um campo separado só pro lançamento) — o dono edita ali, marca o checkbox "virou receita?"
+e os dois (reserva + lançamento) salvam juntos na mesma submissão. A data do lançamento
+gerado por reserva é sempre o dia da confirmação (`current_date`), não a data do evento.
 
 ## 9. Pendências a confirmar
 

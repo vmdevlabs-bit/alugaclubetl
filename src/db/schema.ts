@@ -14,6 +14,7 @@ import {
   text,
   time,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -60,6 +61,8 @@ export const statusImpulso = pgEnum("status_impulso", [
   "expirado",
 ]);
 export const tipoPagamento = pgEnum("tipo_pagamento", ["assinatura", "impulso", "verificacao"]);
+export const tipoLancamento = pgEnum("tipo_lancamento", ["entrada", "saida"]);
+export const origemLancamento = pgEnum("origem_lancamento", ["manual", "reserva"]);
 
 export const perfis = pgTable(
   "perfis",
@@ -204,6 +207,32 @@ export const reservas = pgTable(
   // rancho/clube/salão (hora_inicio/hora_fim sempre nulos) continuam
   // travando o dia inteiro como antes; campo_society (sempre com horário)
   // só trava o intervalo marcado.
+).enableRLS();
+
+export const lancamentosFinanceiros = pgTable(
+  "lancamentos_financeiros",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    donoId: uuid("dono_id")
+      .notNull()
+      .references(() => perfis.id),
+    // null = "Geral", sem espaço específico.
+    espacoId: uuid("espaco_id").references(() => espacos.id, { onDelete: "cascade" }),
+    // Só preenchido quando origem = 'reserva'.
+    reservaId: uuid("reserva_id").references(() => reservas.id),
+    tipo: tipoLancamento("tipo").notNull(),
+    origem: origemLancamento("origem").notNull().default("manual"),
+    categoria: text("categoria"),
+    valor: numeric("valor", { precision: 10, scale: 2 }).notNull(),
+    data: date("data").notNull(),
+    descricao: text("descricao"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // Uma reserva só pode virar lançamento uma vez (evita duplicar receita
+    // se o dono confirmar duas vezes por engano).
+    uniqueIndex("lancamentos_reserva_unica").on(table.reservaId).where(sql`${table.reservaId} is not null`),
+  ],
 ).enableRLS();
 
 export const assinaturas = pgTable(

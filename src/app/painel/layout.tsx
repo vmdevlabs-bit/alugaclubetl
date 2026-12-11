@@ -13,6 +13,7 @@ const LINKS_PAINEL = [
   { href: "/painel/interesses", rotulo: "Interesses" },
   { href: "/painel/agenda", rotulo: "Agenda" },
   { href: "/painel/reservas", rotulo: "Reservas" },
+  { href: "/painel/financas", rotulo: "Finanças" },
   { href: "/painel/plano", rotulo: "Meu plano" },
 ];
 

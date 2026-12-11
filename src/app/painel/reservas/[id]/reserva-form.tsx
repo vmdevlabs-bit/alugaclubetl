@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -40,9 +41,19 @@ type Reserva = {
   observacoes: string | null;
 };
 
-export function ReservaForm({ reserva, podeEditar }: { reserva: Reserva; podeEditar: boolean }) {
+export function ReservaForm({
+  reserva,
+  podeEditar,
+  temLancamento,
+}: {
+  reserva: Reserva;
+  podeEditar: boolean;
+  temLancamento: boolean;
+}) {
   const [state, formAction, pending] = useActionState(salvarReserva, undefined);
   const ehCampo = reserva.horaInicio !== null;
+  const [status, setStatus] = useState(reserva.status);
+  const mostraReceita = status === "concluida" && !temLancamento;
 
   return (
     <form action={formAction} className="space-y-4 rounded-lg border p-4">
@@ -77,7 +88,7 @@ export function ReservaForm({ reserva, podeEditar }: { reserva: Reserva; podeEdi
 
       <div className="space-y-2">
         <Label htmlFor="status">Situação</Label>
-        <Select name="status" defaultValue={reserva.status} required>
+        <Select name="status" defaultValue={reserva.status} onValueChange={(v) => setStatus(v as string)} required>
           <SelectTrigger id="status" className="w-full">
             <SelectValue />
           </SelectTrigger>
@@ -134,6 +145,16 @@ export function ReservaForm({ reserva, podeEditar }: { reserva: Reserva; podeEdi
         <Label htmlFor="observacoes">Observações</Label>
         <Textarea id="observacoes" name="observacoes" defaultValue={reserva.observacoes ?? ""} />
       </div>
+
+      {mostraReceita && (
+        <div className="flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 dark:border-emerald-900 dark:bg-emerald-950">
+          <Checkbox id="lancarComoReceita" name="lancarComoReceita" />
+          <Label htmlFor="lancarComoReceita" className="font-normal">
+            Essa reserva virou receita? Lançar{reserva.valor ? ` R$ ${reserva.valor}` : ""} em{" "}
+            <span className="underline">Finanças</span>
+          </Label>
+        </div>
+      )}
 
       {state?.erro && <p className="text-sm text-destructive">{state.erro}</p>}
       {state?.sucesso && <p className="text-sm text-emerald-600">{state.sucesso}</p>}
