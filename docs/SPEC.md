@@ -316,6 +316,10 @@ create table configuracoes (
 - **Cadastro em wizard** (passos separados): o formulário de espaço é uma página só,
   dividida em seções visuais (Sobre o espaço / Localização / Preço e estrutura /
   Descrição / Contato), não um wizard de múltiplas telas.
+- **Horário de check-in/check-out e aceite formal de termos por anúncio**: a tabela
+  `espacos` não tem colunas pra isso hoje; seriam `check_in time`, `check_out time` e
+  `termos_aceitos_em timestamptz` (só gravado quando o dono aceitar os Termos de
+  Local/Serviços no cadastro — depende do item "Dois Termos separados" acima).
 - **Cron do Cloudflare**: nenhum configurado — a expiração de pré-reserva é lazy, não
   um job agendado.
 
