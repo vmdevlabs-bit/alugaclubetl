@@ -28,6 +28,8 @@ export type EspacoDetalheDados = {
   descricao: string | null;
   estrutura: string[];
   regras: string | null;
+  checkIn: string | null;
+  checkOut: string | null;
   plano?: string | null;
   statusAssinatura?: string | null;
   proximaCobranca?: string | null;
@@ -86,6 +88,17 @@ export async function EspacoDetalhe({
         <div>
           <h2 className="font-medium">Regras do espaço</h2>
           <p className="text-muted-foreground">{espaco.regras}</p>
+        </div>
+      )}
+
+      {(espaco.checkIn || espaco.checkOut) && (
+        <div>
+          <h2 className="font-medium">Horário</h2>
+          <p className="text-muted-foreground">
+            {espaco.checkIn && `Check-in a partir das ${espaco.checkIn.slice(0, 5)}`}
+            {espaco.checkIn && espaco.checkOut && " · "}
+            {espaco.checkOut && `Check-out até as ${espaco.checkOut.slice(0, 5)}`}
+          </p>
         </div>
       )}
 

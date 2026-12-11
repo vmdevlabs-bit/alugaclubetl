@@ -77,13 +77,16 @@ async function mudarStatus(
 export async function aprovarEspaco(espacoId: string) {
   return withDb(async (db) => {
     const [espaco] = await db
-      .select({ declarouAutorizacao: espacos.declarouAutorizacao })
+      .select({ declarouAutorizacao: espacos.declarouAutorizacao, termosAceitosEm: espacos.termosAceitosEm })
       .from(espacos)
       .where(eq(espacos.id, espacoId))
       .limit(1);
     if (!espaco) throw new Error("Anúncio não encontrado.");
     if (!espaco.declarouAutorizacao) {
       throw new Error("O dono ainda não declarou autorização/propriedade do espaço.");
+    }
+    if (!espaco.termosAceitosEm) {
+      throw new Error("O dono ainda não aceitou os Termos de Local/Serviços.");
     }
 
     const totalFotos = await db.select({ id: fotos.id }).from(fotos).where(eq(fotos.espacoId, espacoId));

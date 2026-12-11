@@ -30,6 +30,8 @@ const colunasPublicas = {
   descricao: espacos.descricao,
   estrutura: espacos.estrutura,
   regras: espacos.regras,
+  checkIn: espacos.checkIn,
+  checkOut: espacos.checkOut,
   verificado: verificadoValido,
   novo: ehNovo,
   atualizadoEm: espacos.atualizadoEm,

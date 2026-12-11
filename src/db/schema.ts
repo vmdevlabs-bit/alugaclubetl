@@ -98,11 +98,18 @@ export const espacos = pgTable(
     descricao: text("descricao"),
     estrutura: text("estrutura").array().notNull().default(sql`'{}'::text[]`),
     regras: text("regras"),
+    // Horário sugerido, informativo — não trava nada na agenda, é só o que
+    // aparece pro inquilino como referência de entrada/saída.
+    checkIn: time("check_in"),
+    checkOut: time("check_out"),
     whatsapp: text("whatsapp").notNull(),
     status: statusAnuncio("status").notNull().default("em_analise"),
     motivoStatus: text("motivo_status"),
     verificadoEm: date("verificado_em"),
     declarouAutorizacao: boolean("declarou_autorizacao").notNull().default(false),
+    // Preenchido uma vez só, na primeira vez que o dono aceita os Termos de
+    // Local/Serviços — aprovarEspaco() exige isso antes de publicar.
+    termosAceitosEm: timestamp("termos_aceitos_em", { withTimezone: true }),
     visualizacoes: integer("visualizacoes").notNull().default(0),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),

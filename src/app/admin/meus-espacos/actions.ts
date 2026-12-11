@@ -19,8 +19,12 @@ export async function salvarEspacoAdminAction(_prevState: unknown, formData: For
     return { erro: parsed.error.issues[0].message };
   }
 
-  const { declarouAutorizacao, ...dados } = parsed.data;
-  const dadosEspaco = { ...dados, declarouAutorizacao: declarouAutorizacao === "on" };
+  const { declarouAutorizacao, aceitouTermos, ...dados } = parsed.data;
+  const dadosEspaco = {
+    ...dados,
+    declarouAutorizacao: declarouAutorizacao === "on",
+    aceitouTermos: aceitouTermos === "on",
+  };
   const espacoId = formData.get("espacoId");
 
   if (typeof espacoId === "string" && espacoId) {

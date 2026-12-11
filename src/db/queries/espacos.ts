@@ -43,8 +43,13 @@ export type DadosEspaco = {
   descricao?: string;
   estrutura: string[];
   regras?: string;
+  checkIn?: string;
+  checkOut?: string;
   whatsapp: string;
   declarouAutorizacao: boolean;
+  // Vira termosAceitosEm = now() na primeira vez que chegar true; depois
+  // disso o valor já gravado nunca é sobrescrito (aceite não se revoga).
+  aceitouTermos: boolean;
 };
 
 export async function criarEspaco(donoId: string, dados: DadosEspaco) {
@@ -64,9 +69,16 @@ async function criarEspacoComDb(db: Db, donoId: string, dados: DadosEspaco) {
     slug = `${base}-${sufixo}`;
   }
 
+  const { aceitouTermos, ...resto } = dados;
+
   const [criado] = await db
     .insert(espacos)
-    .values({ donoId, slug, ...dados })
+    .values({
+      donoId,
+      slug,
+      ...resto,
+      termosAceitosEm: aceitouTermos ? new Date() : null,
+    })
     .returning();
 
   await db.insert(historico).values({
@@ -81,12 +93,19 @@ async function criarEspacoComDb(db: Db, donoId: string, dados: DadosEspaco) {
 async function atualizarEspacoComDb(db: Db, donoId: string, espacoId: string, dados: DadosEspaco) {
   // Edição enquanto em análise "limpa" o pedido de correção: sinaliza pro
   // admin que o anúncio foi atualizado e está pronto pra ser revisto de novo.
-  const [atual] = await db.select({ status: espacos.status }).from(espacos).where(eq(espacos.id, espacoId)).limit(1);
+  const [atual] = await db
+    .select({ status: espacos.status, termosAceitosEm: espacos.termosAceitosEm })
+    .from(espacos)
+    .where(eq(espacos.id, espacoId))
+    .limit(1);
+
+  const { aceitouTermos, ...resto } = dados;
 
   const [atualizado] = await db
     .update(espacos)
     .set({
-      ...dados,
+      ...resto,
+      ...(aceitouTermos && !atual?.termosAceitosEm ? { termosAceitosEm: new Date() } : {}),
       ...(atual?.status === "em_analise" ? { motivoStatus: null } : {}),
       atualizadoEm: new Date(),
     })

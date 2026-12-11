@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 
+import { CookieBanner } from "./cookie-banner";
 import { SiteBrand } from "./site-brand";
 
 export default function PublicoLayout({ children }: { children: React.ReactNode }) {
@@ -85,6 +86,8 @@ export default function PublicoLayout({ children }: { children: React.ReactNode 
           />
         </div>
       </footer>
+
+      <CookieBanner />
     </div>
   );
 }

@@ -138,6 +138,17 @@ export function EspacoForm({
           <Label htmlFor="regras">Regras do espaço</Label>
           <Textarea id="regras" name="regras" defaultValue={espaco?.regras ?? ""} />
         </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="checkIn">Check-in (opcional)</Label>
+            <Input id="checkIn" name="checkIn" type="time" defaultValue={espaco?.checkIn ?? ""} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="checkOut">Check-out (opcional)</Label>
+            <Input id="checkOut" name="checkOut" type="time" defaultValue={espaco?.checkOut ?? ""} />
+          </div>
+        </div>
       </div>
 
       <div className="space-y-4 border-t pt-4">
@@ -161,6 +172,16 @@ export function EspacoForm({
           />
           <Label htmlFor="declarouAutorizacao" className="font-normal">
             Declaro que sou proprietário ou tenho autorização para alugar este espaço
+          </Label>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Checkbox id="aceitouTermos" name="aceitouTermos" defaultChecked={!!espaco?.termosAceitosEm} />
+          <Label htmlFor="aceitouTermos" className="font-normal">
+            Li e aceito os{" "}
+            <a href="/termos" target="_blank" className="underline">
+              Termos de Local/Serviços
+            </a>
           </Label>
         </div>
       </div>

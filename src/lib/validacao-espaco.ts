@@ -24,6 +24,16 @@ export const espacoSchema = z.object({
     .trim()
     .transform((v) => (v === "" ? undefined : v))
     .optional(),
+  checkIn: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? undefined : v))
+    .optional(),
+  checkOut: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? undefined : v))
+    .optional(),
   whatsapp: z
     .string()
     .trim()
@@ -35,5 +45,8 @@ export const espacoSchema = z.object({
     .pipe(z.string().min(10, "Informe um WhatsApp válido com DDD")),
   declarouAutorizacao: z.literal("on", {
     error: "Você precisa declarar que é o proprietário ou tem autorização",
+  }),
+  aceitouTermos: z.literal("on", {
+    error: "Você precisa aceitar os Termos de Local/Serviços",
   }),
 });
