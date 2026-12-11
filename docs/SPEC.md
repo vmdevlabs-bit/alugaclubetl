@@ -362,3 +362,20 @@ create table configuracoes (
   destaques já resolve o suficiente por enquanto?
 - Horário comercial fixo pro campo de futebol society (hoje não tem — início/fim livres,
   só valida fim > início, aceitando `24:00` como "até meia-noite").
+
+## 9. Painel do dono — resumo inicial (proposto, não implementado)
+
+Hoje `/painel/page.tsx` só mostra "Bem-vindo" + um botão pra "Meus espaços", mesmo quando o
+dono já tem espaço e atividade. Duas melhorias propostas pra essa tela:
+
+- **Cards de KPI no topo**: Espaços (total ativo, com contagem publicado/em análise/pausado),
+  Interesses pendentes (interesse sem reserva associada ainda, somado entre todos os espaços
+  do dono), Próxima reserva confirmada (menor `data` com `status = 'confirmada'` e
+  `data >= hoje`, entre todos os espaços) e Plano atual (nome do plano efetivo + quantas
+  publicações da cota já estão em uso). Precisa de uma query nova que agregue por `dono_id`
+  em vez de por `espaco_id` — o resto do painel (interesses, agenda, reservas) sempre
+  trabalha um espaço de cada vez via `SeletorEspaco`; esse resumo seria o único lugar
+  somando todos os espaços do dono de uma vez.
+- **Grid de atalhos com ícone**: um card grande por seção do menu (Meus espaços, Interesses,
+  Agenda, Reservas, Meu plano), cada um com ícone + título + uma frase curta — reforça a
+  navegação no mobile, onde o menu do topo fica escondido atrás do `MobileNavMenu`.
