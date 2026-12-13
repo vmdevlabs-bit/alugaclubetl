@@ -1,12 +1,20 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"main": ".open-next/worker.js",
+	// worker.ts envolve o .open-next/worker.js gerado, só pra somar o handler
+	// `scheduled` (cron) de expirar pré-reserva — ver worker.ts.
+	"main": "worker.ts",
 	"name": "aluga-clube-tl",
 	"compatibility_date": "2026-12-07",
 	"compatibility_flags": [
 		"nodejs_compat",
 		"global_fetch_strictly_public"
 	],
+	"triggers": {
+		// 09:00 UTC = 05:00 em Três Lagoas (America/Campo_Grande, sem horário de
+		// verão) — fora do horário comercial. Expira pré-reserva vencida (ver
+		// expirarPreReservas() em src/db/queries/reservas.ts).
+		"crons": ["0 9 * * *"]
+	},
 	"assets": {
 		"directory": ".open-next/assets",
 		"binding": "ASSETS"

@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, lt, lte, sql } from "drizzle-orm";
 
 import { type Db, withDb } from "@/db";
 import {
@@ -81,10 +81,47 @@ export async function listarInteressesDoDono(donoId: string, espacoId: string) {
 }
 
 // Pré-reserva sem sinal até expira_em "volta a ficar Livre" — calculado na
-// leitura (sem cron): não bloqueia a data nem aparece como ocupada.
+// leitura: não bloqueia a data nem aparece como ocupada, mesmo antes do cron
+// (abaixo) rodar e persistir o cancelamento de verdade.
 function reservaEstaAtiva(status: string, expiraEm: Date | null) {
   if (status !== "pre_reserva") return true;
   return !expiraEm || expiraEm.getTime() > Date.now();
+}
+
+// Cron do Cloudflare (ver wrangler.jsonc "triggers.crons" e worker.ts) —
+// mesma regra de reservaEstaAtiva(), só que persistindo o cancelamento em vez
+// de só esconder a pré-reserva vencida na leitura. Sem checar `sinal`: igual
+// à leitura, que também nunca checou — manter os dois em sincronia evita uma
+// pré-reserva com sinal registrado sumir da agenda mas continuar "pre_reserva"
+// pra sempre no banco (ou o contrário).
+export async function expirarPreReservas() {
+  return withDb(async (db) => {
+    const expiradas = await db
+      .update(reservas)
+      .set({ status: "cancelada" })
+      .where(and(eq(reservas.status, "pre_reserva"), isNotNull(reservas.expiraEm), lt(reservas.expiraEm, new Date())))
+      .returning({ id: reservas.id, espacoId: reservas.espacoId });
+
+    if (expiradas.length === 0) return 0;
+
+    const espacoIds = [...new Set(expiradas.map((r) => r.espacoId))];
+    const donos = await db
+      .select({ id: espacos.id, donoId: espacos.donoId })
+      .from(espacos)
+      .where(inArray(espacos.id, espacoIds));
+    const donoPorEspaco = new Map(donos.map((e) => [e.id, e.donoId]));
+
+    await db.insert(historico).values(
+      expiradas.map((r) => ({
+        espacoId: r.espacoId,
+        donoId: donoPorEspaco.get(r.espacoId) ?? null,
+        evento: "reserva_expirada",
+        dados: { reservaId: r.id },
+      })),
+    );
+
+    return expiradas.length;
+  });
 }
 
 // Leitura sempre liberada (inclusive após virar Básico: "agenda fica só para

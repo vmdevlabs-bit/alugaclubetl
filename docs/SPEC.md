@@ -309,8 +309,11 @@ create table lancamentos_financeiros (
   data com o dono". **Campo de futebol society nunca mostra o calendário público** (dia
   inteiro "ocupado" por causa de 1 jogo seria informação errada) — mostra "Consulte os
   horários disponíveis com o dono" independente do plano.
-- Pré-reserva sem sinal "volta a ficar Livre" quando `expira_em` passa — calculado **na
-  leitura**, sem cron (`reservaEstaAtiva()` em `src/db/queries/reservas.ts`).
+- Pré-reserva "volta a ficar Livre" quando `expira_em` passa — calculado **na leitura**
+  (`reservaEstaAtiva()`), e também **persistido** 1x por dia pelo cron do Cloudflare
+  (`expirarPreReservas()`, status vira `cancelada` + evento `reserva_expirada` no
+  histórico) — os dois usam exatamente a mesma regra, de propósito, pra nunca
+  divergir (ver seção 7).
 - Preço fixo por plano, sem escalada por tempo de assinatura: Básico R$ 29,90, Plus
   R$ 59,90, Pro R$ 89,90. 7 dias de atraso → volta pro efetivo do Básico (agenda e
   financeiro ficam indisponíveis; dados mantidos).
@@ -339,8 +342,6 @@ create table lancamentos_financeiros (
 - **CNPJ/razão social no rodapé**: o rodapé mostra "Aluga Clube TL · Três Lagoas, MS" e
   o crédito da agência (VM Dev Labs), sem dado de responsável legal da operação.
 - **Domínio próprio `.com.br`**: segue no subdomínio do Workers.
-- **Cron do Cloudflare**: nenhum configurado — a expiração de pré-reserva é lazy, não
-  um job agendado.
 
 ## 7. O que existe e não estava no M0
 
@@ -381,6 +382,13 @@ create table lancamentos_financeiros (
   que abre em seguida e segue sendo a página única de sempre (sem wizard).
 - **Finanças do dono** (`/painel/financas`, Plus/Pro): entradas e despesas, manuais ou
   geradas a partir de uma reserva concluída — ver detalhe completo na seção 8.
+- **Cron do Cloudflare**: `worker.ts` na raiz do projeto envolve o `.open-next/worker.js`
+  gerado só pra somar um handler `scheduled`, configurado em `wrangler.jsonc`
+  (`triggers.crons`, roda 1x por dia às 09:00 UTC / 05:00 em Três Lagoas). Hoje só faz uma
+  coisa: `expirarPreReservas()` em `src/db/queries/reservas.ts`, que cancela pré-reserva
+  vencida de verdade no banco (mesma regra do cálculo em leitura, pra nunca divergir) e
+  registra `reserva_expirada` no histórico. Testado localmente via o endpoint
+  `POST /cdn-cgi/local/explorer/api/local/scheduled` do `wrangler dev`.
 
 ## 8. Área financeira do dono — entradas e despesas
 
