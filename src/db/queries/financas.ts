@@ -2,6 +2,7 @@ import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 
 import { type Db, withDb } from "@/db";
 import { espacos, lancamentosFinanceiros, reservas } from "@/db/schema";
+import { hojeCampoGrande } from "@/lib/datas";
 
 export type NovoLancamento = {
   espacoId?: string;
@@ -81,7 +82,7 @@ export async function criarLancamentoDeReserva(donoId: string, reservaId: string
           tipo: "entrada",
           origem: "reserva",
           valor,
-          data: sql`current_date`,
+          data: hojeCampoGrande(),
         })
         .returning();
       return criado;
