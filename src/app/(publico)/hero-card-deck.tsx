@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { urlFotoPublica } from "@/lib/storage";
+
 export type CartaoDestaque = {
   nome: string;
   bairro: string;
@@ -9,6 +11,7 @@ export type CartaoDestaque = {
   tipo: string;
   verificado: boolean;
   novo: boolean;
+  capa: string | null;
 };
 
 const POS_FRENTE = "rotate-3 translate-x-0 translate-y-0 scale-100 opacity-100 z-[3]";
@@ -17,19 +20,21 @@ const POS_SAI = "rotate-12 translate-x-[120px] -translate-y-[50px] scale-90 opac
 const POS_ENTRA = "-rotate-12 translate-x-[36px] translate-y-[46px] scale-[0.85] opacity-0 z-[1]";
 
 function Cartao({ item, posicao }: { item: CartaoDestaque; posicao: string }) {
+  const rotulo = item.verificado ? "Verificado" : item.novo ? "Novo" : null;
+
   return (
     <div
       className={`absolute inset-x-4 overflow-hidden rounded-2xl border border-border bg-card shadow-xl transition-all duration-500 ease-out ${posicao}`}
     >
-      <div className="flex h-28 items-end bg-gradient-to-br from-primary/40 to-primary/10 p-3">
-        {item.verificado && (
-          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-            Verificado
-          </span>
+      <div className="relative flex h-28 items-end bg-muted p-3">
+        {item.capa && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={urlFotoPublica(item.capa)} alt="" className="absolute inset-0 h-full w-full object-cover" />
         )}
-        {!item.verificado && item.novo && (
-          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-            Novo
+        {rotulo && (
+          <span className="relative flex items-center gap-1.5 rounded-full border border-border/50 bg-background/80 px-2 py-0.5 text-xs font-medium text-foreground backdrop-blur-sm">
+            {item.novo && !item.verificado && <span aria-hidden className="size-1.5 rounded-full bg-primary" />}
+            {rotulo}
           </span>
         )}
       </div>
@@ -85,10 +90,6 @@ export function HeroCardDeck({ destaques }: { destaques: CartaoDestaque[] }) {
 
   return (
     <div className="relative mx-auto w-full max-w-sm">
-      <div
-        aria-hidden
-        className="absolute -inset-10 -z-10 rounded-full bg-primary/35 blur-[70px] dark:bg-primary/25"
-      />
       <Cartao item={destaques[frente]} posicao={saindo ? POS_SAI : POS_FRENTE} />
       {destaques.length > 1 && (
         <Cartao item={destaques[tras]} posicao={saindo ? POS_FRENTE : POS_TRAS} />

@@ -49,8 +49,15 @@ export function EspacoCard({ espaco }: { espaco: EspacoCardDados }) {
           />
         )}
         <div className="absolute top-2 left-2 flex gap-1.5">
-          {espaco.verificado && <Badge variant="secondary">Verificado</Badge>}
-          {espaco.novo && <Badge className="bg-primary text-primary-foreground">Novo</Badge>}
+          {espaco.verificado && (
+            <Badge className="border-border/50 bg-background/80 text-foreground backdrop-blur-sm">Verificado</Badge>
+          )}
+          {espaco.novo && (
+            <Badge className="border-border/50 bg-background/80 text-foreground backdrop-blur-sm">
+              <span aria-hidden className="size-1.5 rounded-full bg-primary" />
+              Novo
+            </Badge>
+          )}
         </div>
       </div>
       <div className="space-y-1 p-3">

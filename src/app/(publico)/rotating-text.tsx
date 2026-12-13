@@ -6,7 +6,18 @@ import { useEffect, useRef, useState } from "react";
 // testados no protótipo. Todas as opções ficam empilhadas e invisíveis na
 // mesma célula de grid, reservando a largura da maior: sem isso o texto
 // trocando de tamanho empurraria o resto da frase, dando um "pulo" visual.
-export function RotatingText({ options, intervalMs = 2800 }: { options: string[]; intervalMs?: number }) {
+export function RotatingText({
+  options,
+  intervalMs = 2800,
+  destaque = true,
+}: {
+  options: string[];
+  intervalMs?: number;
+  // Só um dos dois giros da home leva a cor de destaque — duas palavras
+  // competindo pela mesma cor na mesma frase diluem o que deveria chamar
+  // atenção (ver seção de cor do unslop).
+  destaque?: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const [saindo, setSaindo] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -44,7 +55,7 @@ export function RotatingText({ options, intervalMs = 2800 }: { options: string[]
         </span>
       ))}
       <span
-        className="col-start-1 row-start-1 whitespace-nowrap text-primary transition-transform duration-300 ease-out"
+        className={`col-start-1 row-start-1 whitespace-nowrap transition-transform duration-300 ease-out ${destaque ? "text-primary" : ""}`}
         style={{ transform: saindo ? "translateY(-100%)" : "translateY(0)", opacity: saindo ? 0 : 1 }}
       >
         {options[index]}

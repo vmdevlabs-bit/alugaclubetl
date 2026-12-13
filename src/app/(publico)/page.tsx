@@ -56,7 +56,7 @@ export default async function HomePage() {
               <span className="sr-only">Aluga o rancho certo pra festa em Três Lagoas</span>
               <span aria-hidden>
                 Aluga <RotatingText options={TIPOS_ESPACO} intervalMs={3200} /> certo pra{" "}
-                <RotatingText options={OCASIOES} intervalMs={2600} /> em Três Lagoas
+                <RotatingText options={OCASIOES} intervalMs={2600} destaque={false} /> em Três Lagoas
               </span>
             </h1>
             <p className="max-w-md text-lg text-muted-foreground">
@@ -80,6 +80,7 @@ export default async function HomePage() {
               tipo: d.tipo,
               verificado: d.verificado,
               novo: d.novo,
+              capa: d.capa,
             }))}
           />
         </div>
@@ -90,7 +91,7 @@ export default async function HomePage() {
           {[...TIPOS_TICKER, ...TIPOS_TICKER].map((tipo, i) => (
             <span key={i} className="flex items-center gap-10">
               {tipo}
-              <span aria-hidden className="text-primary">
+              <span aria-hidden className="text-muted-foreground/50">
                 •
               </span>
             </span>
