@@ -88,7 +88,7 @@ export function AtalhosGrid() {
           href={atalho.href}
           className="flex items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-accent/50"
         >
-          <atalho.icone className="h-6 w-6 shrink-0 text-primary" />
+          <atalho.icone className="h-6 w-6 shrink-0 text-muted-foreground" />
           <div>
             <p className="font-medium">{atalho.titulo}</p>
             <p className="text-sm text-muted-foreground">{atalho.frase}</p>

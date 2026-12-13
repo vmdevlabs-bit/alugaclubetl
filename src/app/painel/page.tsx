@@ -17,7 +17,7 @@ export default async function PainelPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Bem-vindo</h1>
+      <h1 className="text-xl font-semibold">Painel</h1>
       {espacos.length === 0 ? (
         <BoasVindasModal />
       ) : (
