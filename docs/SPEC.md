@@ -447,3 +447,13 @@ gerado por reserva é sempre o dia da confirmação (`current_date`), não a dat
   destaques já resolve o suficiente por enquanto?
 - Horário comercial fixo pro campo de futebol society (hoje não tem — início/fim livres,
   só valida fim > início, aceitando `24:00` como "até meia-noite").
+- **Dono novo preenche o cadastro inteiro antes de saber que precisa assinar** — bug de
+  fluxo confirmado com usuários reais. O `BoasVindasModal` manda direto pra
+  `/painel/espacos/novo` sem avisar nada sobre assinatura; o wizard de 4 passos só
+  descobre a falta de plano no fim, em `salvarEspacoDonoAction`
+  (`src/app/painel/espacos/actions.ts`), porque `limitePublicacoes(null, hoje)` é sempre
+  0 pra quem nunca assinou — ou seja, **todo** dono novo, sem exceção, preenche o
+  formulário inteiro só pra ver "Assine um plano... antes de cadastrar seu espaço" no
+  final. Falta decidir a abordagem: avisar antes de abrir o wizard (no próprio modal ou
+  numa tela intermediária), ou deixar cadastrar normalmente e só cobrar/bloquear na hora
+  de publicar (ficaria em `em_analise` esperando assinatura em vez de travar o cadastro)?
