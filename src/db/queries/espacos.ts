@@ -2,7 +2,9 @@ import { and, asc, desc, eq, ne } from "drizzle-orm";
 
 import { type Db, withDb } from "@/db";
 import { assinaturas, espacos, fotos, historico } from "@/db/schema";
+import { hojeCampoGrande } from "@/lib/datas";
 import { FOTOS_MAX } from "@/lib/fotos";
+import { limitePublicacoes } from "@/lib/planos";
 
 export { FOTOS_MIN, FOTOS_MAX } from "@/lib/fotos";
 
@@ -173,6 +175,17 @@ export async function listarEspacosDoDono(donoId: string) {
       .where(eq(espacos.donoId, donoId))
       .orderBy(desc(espacos.criadoEm));
   });
+}
+
+// Quantos espaços (não removidos) o dono já tem vs. quantos o plano atual
+// permite. Usada tanto pelo gate de salvarEspacoDonoAction (defesa final no
+// submit) quanto pela tela de /painel/espacos/novo (evita abrir o wizard
+// quando o dono já sabe, antes de preencher, que não pode cadastrar).
+export async function cotaEspacosDoDono(donoId: string) {
+  const [assinatura, existentes] = await Promise.all([getAssinaturaDoDono(donoId), listarEspacosDoDono(donoId)]);
+  const limite = limitePublicacoes(assinatura, hojeCampoGrande());
+  const ativos = existentes.filter((e) => e.status !== "removido").length;
+  return { limite, ativos, disponivel: ativos < limite };
 }
 
 // Pra telas que hoje mostram "o" espaço do dono (agenda, interesses,
