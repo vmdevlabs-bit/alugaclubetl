@@ -13,8 +13,12 @@
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
+    "@astryxdesign/cli": "^0.7.24",
+    "@astryxdesign/core": "^0.7.24",
     "@base-ui/react": "^1.9.0",
+    "@lucasmarkes/hairline": "^0.5.1",
     "@opennextjs/cloudflare": "^1.20.20",
+    "@stylexjs/stylex": "^0.19.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",
